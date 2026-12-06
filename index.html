@@ -1,0 +1,2592 @@
+<!DOCTYPE html>
+<html lang="id" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ClipForge Studio — Aplikasi Clipper & Pemotong Video (Lokal + YouTube Fast-Cut)</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet" />
+  <style>
+    /* ==========================================================================
+       DARK SLEEK STUDIO THEME & TOUCH-OPTIMIZED TABLET CONTROLS
+       ========================================================================== */
+    :root {
+      --bg-base: #0b0f19;
+      --bg-card: #131a2a;
+      --border-subtle: #1e293b;
+      --accent-cyan: #06b6d4;
+      --accent-amber: #f59e0b;
+      --accent-yt: #ef4444;
+    }
+
+    body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      background-color: var(--bg-base);
+      color: #f8fafc;
+      overflow-x: hidden;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    .font-mono-code {
+      font-family: 'JetBrains Mono', monospace;
+    }
+
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #0b0f19;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #2b3854;
+      border-radius: 99px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #3d5075;
+    }
+
+    input[type="range"] {
+      -webkit-appearance: none;
+      appearance: none;
+      background: #1e293b;
+      height: 8px;
+      border-radius: 99px;
+      outline: none;
+    }
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 20px;
+      height: 20px;
+      border-radius: 50%;
+      background: #06b6d4;
+      cursor: pointer;
+      border: 2px solid #0b0f19;
+      box-shadow: 0 0 8px rgba(6, 182, 212, 0.5);
+    }
+
+    #waveformCanvas {
+      touch-action: none;
+      user-select: none;
+    }
+
+    /* YouTube Responsive 16:9 Container */
+    .yt-aspect-box {
+      position: relative;
+      width: 100%;
+      padding-bottom: 56.25%;
+      background: #05070c;
+      border-radius: 0.75rem;
+      overflow: hidden;
+    }
+    .yt-aspect-box iframe,
+    .yt-aspect-box > div {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+  <!-- Hidden Local Video Source Element -->
+  <video id="sourceVideo" playsinline crossorigin="anonymous" class="hidden"></video>
+
+  <!-- ========================================================================
+       1. TOP HEADER BAR WITH PROMINENT MODE SWITCHER PILL TOGGLE
+       ======================================================================== -->
+  <header class="sticky top-0 z-40 bg-[#0b0f19]/95 backdrop-blur-md border-b border-[#1e293b] px-3 sm:px-5 py-3">
+    <div class="max-w-[1600px] mx-auto flex flex-col md:flex-row items-center justify-between gap-3">
+      <!-- App Brand -->
+      <div class="flex items-center justify-between w-full md:w-auto gap-3">
+        <div class="flex items-center gap-2.5">
+          <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-cyan-400 via-sky-500 to-amber-500 flex items-center justify-center text-slate-950 font-black text-xl shadow-lg shadow-cyan-500/20 shrink-0">
+            ✂️
+          </div>
+          <div>
+            <div class="flex items-center gap-2">
+              <h1 class="text-base sm:text-lg font-extrabold tracking-tight text-white">ClipForge Studio</h1>
+              <span class="px-2 py-0.5 text-[10px] font-black uppercase tracking-wider rounded bg-cyan-500/15 text-cyan-400 border border-cyan-500/30">
+                PRO
+              </span>
+            </div>
+            <p class="text-[11px] text-slate-400">Lokal Waveform Clipper + YouTube Fast-Cut (Tablet & PC)</p>
+          </div>
+        </div>
+      </div>
+
+      <!-- Mode Switcher Pill Toggle -->
+      <div role="tablist" aria-label="Pilih Mode Studio" class="w-full md:w-auto grid grid-cols-2 p-1 rounded-2xl bg-[#131a2a] border border-[#1e293b] shadow-inner">
+        <button id="tabModeLocal" type="button" role="tab" aria-selected="true"
+          class="px-3 sm:px-5 py-2.5 rounded-xl font-extrabold text-xs sm:text-sm flex items-center justify-center gap-2 transition-all bg-gradient-to-r from-cyan-500 to-sky-500 text-slate-950 shadow-md cursor-pointer">
+          <span>📁</span>
+          <span>Video Lokal & Editor 9:16</span>
+        </button>
+        <button id="tabModeYoutube" type="button" role="tab" aria-selected="false"
+          class="px-3 sm:px-5 py-2.5 rounded-xl font-extrabold text-xs sm:text-sm flex items-center justify-center gap-2 transition-all text-slate-300 hover:text-white cursor-pointer">
+          <span>▶️</span>
+          <span>Clipper Link YouTube (Tablet / Termux)</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- ========================================================================
+       MODE 1: VIDEO LOKAL & EDITOR 9:16 (FULL OFFLINE CAPABILITIES)
+       ======================================================================== -->
+  <div id="viewModeLocal" class="flex-1 flex flex-col">
+    <!-- Local Mode Action Sub-Bar -->
+    <div class="bg-[#131a2a]/80 border-b border-[#1e293b] px-3 sm:px-5 py-2.5">
+      <div class="max-w-[1600px] mx-auto flex flex-wrap items-center justify-between gap-2">
+        <div class="flex flex-wrap items-center gap-2">
+          <button id="btnLoadDemo" type="button" class="inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-extrabold text-xs transition shadow-md cursor-pointer">
+            <span>⚡</span>
+            <span>Muat Video Demo (45 Detik)</span>
+          </button>
+
+          <label class="inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-100 font-bold text-xs transition cursor-pointer">
+            <span>📂</span>
+            <span>Pilih Video dari Perangkat</span>
+            <input id="videoFileInput" type="file" accept="video/mp4,video/webm,video/quicktime,video/x-matroska,video/*" class="hidden" />
+          </label>
+        </div>
+
+        <button id="btnExportActive" type="button" class="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-cyan-500 hover:bg-cyan-400 text-slate-950 font-extrabold text-xs transition shadow-lg shadow-cyan-500/20 cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed">
+          <span>🎬</span>
+          <span>Ekspor Klip Aktif (.WebM)</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- Main 3-Column Studio Grid -->
+    <main class="flex-1 max-w-[1600px] w-full mx-auto p-3 sm:p-4 grid grid-cols-1 lg:grid-cols-12 gap-4">
+
+      <!-- LEFT COLUMN (3 COLS): AI VIRAL DETECTOR & AUTO-SPLIT -->
+      <section class="lg:col-span-3 flex flex-col gap-3.5 order-2 lg:order-1">
+        <!-- AI Smart Viral Detector -->
+        <div class="bg-[#131a2a] border border-[#1e293b] rounded-2xl p-4 flex flex-col gap-3">
+          <div class="flex items-center justify-between">
+            <div class="flex items-center gap-2">
+              <span class="text-base">🧠</span>
+              <h2 class="text-xs font-extrabold uppercase tracking-wider text-cyan-400">AI Smart Viral Detector</h2>
+            </div>
+            <span id="viralCountBadge" class="text-[11px] font-mono-code px-2 py-0.5 rounded-full bg-slate-900 text-amber-400 border border-slate-800">0 Momen</span>
+          </div>
+
+          <p class="text-xs text-slate-400 leading-relaxed">
+            Memindai puncak energi RMS audio (10–25 detik) untuk menemukan momen paling padat dan berpotensi viral.
+          </p>
+
+          <button id="btnDetectViral" type="button" class="w-full py-3 px-3 rounded-xl bg-gradient-to-r from-cyan-500 to-blue-600 hover:from-cyan-400 hover:to-blue-500 text-slate-950 font-extrabold text-xs flex items-center justify-center gap-2 shadow-lg transition cursor-pointer">
+            <span>✨</span>
+            <span>Deteksi Momen Viral Otomatis</span>
+          </button>
+
+          <div id="viralListContainer" class="flex flex-col gap-2 max-h-[300px] overflow-y-auto pr-0.5">
+            <div class="text-center py-6 px-3 rounded-xl bg-[#0b0f19]/70 border border-dashed border-[#1e293b] text-xs text-slate-500">
+              Muat video atau klik <strong class="text-slate-300">"Deteksi Momen Viral Otomatis"</strong> untuk melihat rekomendasi potongan terbaik.
+            </div>
+          </div>
+        </div>
+
+        <!-- Auto-Split Per Duration -->
+        <div class="bg-[#131a2a] border border-[#1e293b] rounded-2xl p-4 flex flex-col gap-3">
+          <div class="flex items-center gap-2">
+            <span class="text-base">🔪</span>
+            <h2 class="text-xs font-extrabold uppercase tracking-wider text-amber-400">Auto-Split Video Panjang</h2>
+          </div>
+          <p class="text-xs text-slate-400">
+            Pecah seluruh video menjadi bagian berurutan otomatis ke dalam antrean:
+          </p>
+          <div class="grid grid-cols-3 gap-2">
+            <button type="button" data-autosplit="15" class="btn-autosplit py-2.5 px-2 rounded-xl bg-slate-800 hover:bg-amber-500 hover:text-slate-950 border border-slate-700 font-extrabold text-xs transition cursor-pointer">
+              15 Detik
+            </button>
+            <button type="button" data-autosplit="30" class="btn-autosplit py-2.5 px-2 rounded-xl bg-slate-800 hover:bg-amber-500 hover:text-slate-950 border border-slate-700 font-extrabold text-xs transition cursor-pointer">
+              30 Detik
+            </button>
+            <button type="button" data-autosplit="60" class="btn-autosplit py-2.5 px-2 rounded-xl bg-slate-800 hover:bg-amber-500 hover:text-slate-950 border border-slate-700 font-extrabold text-xs transition cursor-pointer">
+              60 Detik
+            </button>
+          </div>
+        </div>
+
+        <!-- Keyboard Shortcuts -->
+        <div class="bg-[#131a2a] border border-[#1e293b] rounded-2xl p-4 hidden lg:block">
+          <h3 class="text-[11px] font-extrabold uppercase tracking-wider text-slate-400 mb-2.5">⌨️ Pintasan Keyboard</h3>
+          <div class="grid grid-cols-2 gap-1.5 text-[11px] text-slate-300">
+            <div class="flex items-center justify-between bg-[#0b0f19] px-2.5 py-1.5 rounded-lg">
+              <span>Play/Jeda</span>
+              <kbd class="px-1.5 py-0.5 bg-slate-800 rounded text-[10px] font-mono-code text-cyan-400">Space</kbd>
+            </div>
+            <div class="flex items-center justify-between bg-[#0b0f19] px-2.5 py-1.5 rounded-lg">
+              <span>Loop Area</span>
+              <kbd class="px-1.5 py-0.5 bg-slate-800 rounded text-[10px] font-mono-code text-amber-400">L</kbd>
+            </div>
+            <div class="flex items-center justify-between bg-[#0b0f19] px-2.5 py-1.5 rounded-lg">
+              <span>Titik IN</span>
+              <kbd class="px-1.5 py-0.5 bg-slate-800 rounded text-[10px] font-mono-code text-emerald-400">I</kbd>
+            </div>
+            <div class="flex items-center justify-between bg-[#0b0f19] px-2.5 py-1.5 rounded-lg">
+              <span>Titik OUT</span>
+              <kbd class="px-1.5 py-0.5 bg-slate-800 rounded text-[10px] font-mono-code text-rose-400">O</kbd>
+            </div>
+            <div class="col-span-2 flex items-center justify-between bg-[#0b0f19] px-2.5 py-1.5 rounded-lg">
+              <span>Geser Frame ±0.1 Detik</span>
+              <kbd class="px-1.5 py-0.5 bg-slate-800 rounded text-[10px] font-mono-code text-cyan-400">← / →</kbd>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- CENTER COLUMN (6 COLS): MONITOR CANVAS & WAVEFORM TRIMMER -->
+      <section class="lg:col-span-6 flex flex-col gap-3.5 order-1 lg:order-2">
+
+        <!-- Video Preview Monitor -->
+        <div class="bg-[#131a2a] border border-[#1e293b] rounded-2xl p-3 sm:p-4 flex flex-col gap-3">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div class="flex items-center gap-2">
+              <span id="videoMetaBadge" class="text-[11px] font-mono-code px-2.5 py-1 rounded-lg bg-[#0b0f19] border border-[#1e293b] text-slate-300">
+                Belum ada video
+              </span>
+              <span id="outputResBadge" class="text-[11px] font-mono-code px-2.5 py-1 rounded-lg bg-cyan-500/10 border border-cyan-500/30 text-cyan-300">
+                9:16 (720×1280)
+              </span>
+            </div>
+
+            <label class="inline-flex items-center gap-2 px-3 py-1.5 rounded-xl bg-[#0b0f19] hover:bg-slate-900 border border-[#1e293b] text-xs font-bold text-slate-300 cursor-pointer select-none">
+              <input id="safeZoneToggle" type="checkbox" class="accent-cyan-400 w-4 h-4" />
+              <span>📐 Safe Zone Shorts/TikTok</span>
+            </label>
+          </div>
+
+          <!-- Dropzone & Preview Canvas -->
+          <div id="videoDropZone" class="relative w-full min-h-[300px] sm:min-h-[380px] bg-[#05070c] rounded-xl border border-[#1e293b] flex items-center justify-center overflow-hidden">
+            <canvas id="previewCanvas" width="720" height="1280" class="max-h-[420px] max-w-full w-auto h-auto rounded-lg shadow-2xl"></canvas>
+
+            <!-- Empty State Overlay -->
+            <div id="emptyDropOverlay" class="absolute inset-0 bg-[#0b0f19]/92 backdrop-blur-sm flex flex-col items-center justify-center p-6 text-center cursor-pointer transition hover:bg-[#101726]/95">
+              <div class="w-16 h-16 rounded-2xl bg-[#131a2a] border border-[#1e293b] flex items-center justify-center text-3xl mb-3 shadow-lg">
+                🎞️
+              </div>
+              <h3 class="text-base font-extrabold text-white mb-1">Seret & Lepas Video atau Ketuk untuk Memilih</h3>
+              <p class="text-xs text-slate-400 max-w-sm mb-4">
+                Mendukung MP4, WebM, MOV, MKV. Berjalan 100% offline di browser tablet & PC tanpa server.
+              </p>
+              <div class="flex flex-wrap items-center justify-center gap-2.5">
+                <span class="px-4 py-2.5 rounded-xl bg-slate-800 border border-slate-700 text-xs font-bold text-slate-200">
+                  📂 Pilih File Video
+                </span>
+                <button id="btnOverlayDemo" type="button" class="px-4 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 text-xs font-extrabold cursor-pointer">
+                  ⚡ Coba Video Demo 45d
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Touch-Friendly Transport Controls -->
+          <div class="flex flex-wrap items-center justify-between gap-2 bg-[#0b0f19] border border-[#1e293b] rounded-xl p-2.5">
+            <div class="flex items-center gap-1.5">
+              <button id="btnStepBack" type="button" class="px-3 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-extrabold cursor-pointer">
+                ⏮ -0.1s
+              </button>
+              <button id="btnPlayPause" type="button" class="px-5 py-2.5 rounded-xl bg-cyan-500 hover:bg-cyan-400 text-slate-950 font-extrabold text-xs flex items-center gap-1.5 cursor-pointer shadow-md">
+                <span id="playIcon">▶️</span>
+                <span id="playLabel">Putar</span>
+              </button>
+              <button id="btnStepFwd" type="button" class="px-3 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-extrabold cursor-pointer">
+                +0.1s ⏭
+              </button>
+            </div>
+
+            <div id="timecodeDisplay" class="font-mono-code text-xs sm:text-sm font-bold text-white bg-[#131a2a] px-3 py-2 rounded-xl border border-[#1e293b]">
+              00:00.0 / 00:00.0
+            </div>
+
+            <label class="inline-flex items-center gap-2 px-3 py-2 rounded-xl bg-[#131a2a] hover:bg-slate-800 border border-[#1e293b] text-xs font-bold text-slate-200 cursor-pointer select-none">
+              <input id="loopSelectionToggle" type="checkbox" checked class="accent-amber-400 w-4 h-4" />
+              <span>🔁 Loop Potongan</span>
+            </label>
+          </div>
+        </div>
+
+        <!-- Interactive Waveform & Precision Range Trimmer -->
+        <div class="bg-[#131a2a] border border-[#1e293b] rounded-2xl p-4 flex flex-col gap-3">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div class="flex items-center gap-2">
+              <span class="text-base">🌊</span>
+              <h2 class="text-xs font-extrabold uppercase tracking-wider text-slate-200">Waveform Audio & Pemotong Presisi</h2>
+            </div>
+
+            <!-- Zoom Controls -->
+            <div class="flex items-center gap-1 bg-[#0b0f19] p-1 rounded-xl border border-[#1e293b]">
+              <span class="text-[11px] font-bold text-slate-400 px-2">Zoom:</span>
+              <button type="button" data-zoom="1" class="btn-zoom px-2.5 py-1 rounded-lg text-xs font-mono-code font-bold bg-cyan-500 text-slate-950 cursor-pointer">1x</button>
+              <button type="button" data-zoom="2" class="btn-zoom px-2.5 py-1 rounded-lg text-xs font-mono-code font-bold text-slate-300 hover:bg-slate-800 cursor-pointer">2x</button>
+              <button type="button" data-zoom="4" class="btn-zoom px-2.5 py-1 rounded-lg text-xs font-mono-code font-bold text-slate-300 hover:bg-slate-800 cursor-pointer">4x</button>
+              <button type="button" data-zoom="8" class="btn-zoom px-2.5 py-1 rounded-lg text-xs font-mono-code font-bold text-slate-300 hover:bg-slate-800 cursor-pointer">8x</button>
+            </div>
+          </div>
+
+          <!-- Scrollable Waveform Canvas -->
+          <div id="waveformScrollContainer" class="relative w-full overflow-x-auto rounded-xl bg-[#0b0f19] border border-[#1e293b]">
+            <canvas id="waveformCanvas" width="900" height="122" class="block h-[122px] cursor-ew-resize"></canvas>
+          </div>
+
+          <!-- Precision IN & OUT Controls -->
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <!-- IN Box -->
+            <div class="bg-[#0b0f19] border border-emerald-500/35 rounded-xl p-3 flex flex-col gap-2.5">
+              <div class="flex items-center justify-between">
+                <span class="text-xs font-extrabold text-emerald-400">[ TITIK IN (MULAI)</span>
+                <div class="flex items-center gap-1.5">
+                  <span id="inTimeLabel" class="font-mono-code text-xs font-bold text-white bg-[#131a2a] px-2.5 py-1 rounded-lg border border-[#1e293b]">00:00.0</span>
+                  <button id="btnSetInNow" type="button" class="px-2.5 py-1 rounded-lg bg-emerald-500/20 hover:bg-emerald-500/30 text-emerald-300 text-xs font-extrabold border border-emerald-500/40 cursor-pointer">
+                    Set [I]
+                  </button>
+                </div>
+              </div>
+              <div class="grid grid-cols-4 gap-1.5">
+                <button type="button" data-nudge="in" data-delta="-1" class="btn-nudge py-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs font-mono-code font-bold text-slate-200 cursor-pointer">-1s</button>
+                <button type="button" data-nudge="in" data-delta="-0.1" class="btn-nudge py-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs font-mono-code font-bold text-slate-200 cursor-pointer">-0.1s</button>
+                <button type="button" data-nudge="in" data-delta="0.1" class="btn-nudge py-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs font-mono-code font-bold text-slate-200 cursor-pointer">+0.1s</button>
+                <button type="button" data-nudge="in" data-delta="1" class="btn-nudge py-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs font-mono-code font-bold text-slate-200 cursor-pointer">+1s</button>
+              </div>
+            </div>
+
+            <!-- OUT Box -->
+            <div class="bg-[#0b0f19] border border-rose-500/35 rounded-xl p-3 flex flex-col gap-2.5">
+              <div class="flex items-center justify-between">
+                <span class="text-xs font-extrabold text-rose-400">TITIK OUT (AKHIR) ]</span>
+                <div class="flex items-center gap-1.5">
+                  <span id="outTimeLabel" class="font-mono-code text-xs font-bold text-white bg-[#131a2a] px-2.5 py-1 rounded-lg border border-[#1e293b]">00:00.0</span>
+                  <button id="btnSetOutNow" type="button" class="px-2.5 py-1 rounded-lg bg-rose-500/20 hover:bg-rose-500/30 text-rose-300 text-xs font-extrabold border border-rose-500/40 cursor-pointer">
+                    Set [O]
+                  </button>
+                </div>
+              </div>
+              <div class="grid grid-cols-4 gap-1.5">
+                <button type="button" data-nudge="out" data-delta="-1" class="btn-nudge py-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs font-mono-code font-bold text-slate-200 cursor-pointer">-1s</button>
+                <button type="button" data-nudge="out" data-delta="-0.1" class="btn-nudge py-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs font-mono-code font-bold text-slate-200 cursor-pointer">-0.1s</button>
+                <button type="button" data-nudge="out" data-delta="0.1" class="btn-nudge py-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs font-mono-code font-bold text-slate-200 cursor-pointer">+0.1s</button>
+                <button type="button" data-nudge="out" data-delta="1" class="btn-nudge py-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs font-mono-code font-bold text-slate-200 cursor-pointer">+1s</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-[#1e293b]">
+            <div class="text-xs text-slate-300">
+              Durasi Potongan Terpilih: <strong id="selectedDurLabel" class="font-mono-code text-amber-400">0.0 detik</strong>
+            </div>
+
+            <button id="btnAddToQueue" type="button" class="px-4 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-extrabold text-xs flex items-center gap-1.5 shadow-md transition cursor-pointer">
+              <span>➕</span>
+              <span>Tambah ke Antrean Klip</span>
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <!-- RIGHT COLUMN (3 COLS): MULTI-CLIP MERGER QUEUE & AUTO-REFRAME STUDIO -->
+      <section class="lg:col-span-3 flex flex-col gap-3.5 order-3">
+
+        <!-- Multi-Clip Queue (Cut Middle / Merge) -->
+        <div class="bg-[#131a2a] border border-[#1e293b] rounded-2xl p-4 flex flex-col gap-3">
+          <div class="flex items-center justify-between">
+            <div class="flex items-center gap-2">
+              <span class="text-base">📋</span>
+              <h2 class="text-xs font-extrabold uppercase tracking-wider text-slate-200">Antrean Klip & Merge</h2>
+            </div>
+            <div class="flex items-center gap-2">
+              <span id="queueCountBadge" class="text-[11px] font-mono-code px-2 py-0.5 rounded-full bg-[#0b0f19] text-cyan-400 border border-[#1e293b]">0 Klip</span>
+              <button id="btnClearQueue" type="button" class="text-xs text-rose-400 hover:text-rose-300 font-bold cursor-pointer">Hapus</button>
+            </div>
+          </div>
+
+          <p class="text-xs text-slate-400 leading-relaxed">
+            Simpan beberapa segmen untuk diekspor satuan atau digabung (<strong class="text-slate-200">Merge / Cut Middle</strong>) menjadi satu video utuh.
+          </p>
+
+          <div id="clipQueueContainer" class="flex flex-col gap-2 max-h-[240px] overflow-y-auto pr-0.5">
+            <div class="text-center py-5 px-3 rounded-xl bg-[#0b0f19]/70 border border-dashed border-[#1e293b] text-xs text-slate-500">
+              Antrean kosong. Tandai titik IN & OUT lalu klik <strong class="text-amber-400">+ Tambah ke Antrean Klip</strong>.
+            </div>
+          </div>
+
+          <button id="btnMergeExport" type="button" class="w-full py-3 px-3 rounded-xl bg-gradient-to-r from-emerald-500 to-teal-500 hover:from-emerald-400 hover:to-teal-400 text-slate-950 font-extrabold text-xs flex items-center justify-center gap-1.5 shadow-lg transition cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed">
+            <span>🔗</span>
+            <span>Gabungkan Semua Klip (Merge .WebM)</span>
+          </button>
+        </div>
+
+        <!-- Auto-Reframe Studio & Hook Banner -->
+        <div class="bg-[#131a2a] border border-[#1e293b] rounded-2xl p-4 flex flex-col gap-3">
+          <div class="flex items-center gap-2">
+            <span class="text-base">📱</span>
+            <h2 class="text-xs font-extrabold uppercase tracking-wider text-cyan-400">Auto-Reframe & Hook Banner</h2>
+          </div>
+
+          <div class="flex flex-col gap-1">
+            <label for="aspectSelect" class="text-xs font-bold text-slate-300">Rasio Aspek Output</label>
+            <select id="aspectSelect" class="w-full bg-[#0b0f19] border border-[#1e293b] rounded-xl px-3 py-2.5 text-xs font-bold text-white outline-none focus:border-cyan-400">
+              <option value="9:16" selected>📱 9:16 (Shorts / TikTok / Reels)</option>
+              <option value="16:9">🖥️ 16:9 (YouTube Landscape)</option>
+              <option value="1:1">🟦 1:1 (Square Feed)</option>
+              <option value="4:5">🖼️ 4:5 (Instagram Portrait)</option>
+            </select>
+          </div>
+
+          <div class="flex flex-col gap-1">
+            <label for="reframeModeSelect" class="text-xs font-bold text-slate-300">Mode Pembingkaian (Reframe)</label>
+            <select id="reframeModeSelect" class="w-full bg-[#0b0f19] border border-[#1e293b] rounded-xl px-3 py-2.5 text-xs font-bold text-white outline-none focus:border-cyan-400">
+              <option value="blur-bg" selected>✨ Fit + Blur Background (Podcast Style)</option>
+              <option value="crop-fill">🔍 Center Crop / Zoom Fill</option>
+              <option value="fit-black">⬛ Fit Hitam Klasik (Letterbox)</option>
+            </select>
+          </div>
+
+          <!-- Top Hook Banner -->
+          <div class="flex flex-col gap-1.5 pt-2 border-t border-[#1e293b]">
+            <div class="flex items-center justify-between">
+              <label for="hookTitleInput" class="text-xs font-bold text-slate-300">🏷️ Top Hook Banner</label>
+              <div class="flex items-center gap-1.5" id="hookColorGroup">
+                <button type="button" data-hcolor="#f59e0b" class="w-5 h-5 rounded-full bg-amber-500 ring-2 ring-white cursor-pointer" title="Amber Viral"></button>
+                <button type="button" data-hcolor="#06b6d4" class="w-5 h-5 rounded-full bg-cyan-500 cursor-pointer" title="Cyan Modern"></button>
+                <button type="button" data-hcolor="#ffffff" class="w-5 h-5 rounded-full bg-white cursor-pointer" title="Putih Bersih"></button>
+                <button type="button" data-hcolor="#ef4444" class="w-5 h-5 rounded-full bg-red-500 cursor-pointer" title="Merah Breaking"></button>
+              </div>
+            </div>
+            <input id="hookTitleInput" type="text" placeholder="Contoh: RAHASIA BESAR YANG JARANG DIBAHAS!" class="w-full bg-[#0b0f19] border border-[#1e293b] rounded-xl px-3 py-2 text-xs text-white placeholder-slate-500 outline-none focus:border-cyan-400" />
+          </div>
+
+          <!-- Speed & Audio Fade -->
+          <div class="grid grid-cols-2 gap-2 pt-2 border-t border-[#1e293b]">
+            <div class="flex flex-col gap-1">
+              <label for="speedSelect" class="text-xs font-bold text-slate-300">⚡ Kecepatan</label>
+              <select id="speedSelect" class="bg-[#0b0f19] border border-[#1e293b] rounded-xl px-2.5 py-2 text-xs font-bold text-white outline-none focus:border-cyan-400">
+                <option value="0.75">0.75x</option>
+                <option value="1" selected>1.0x Normal</option>
+                <option value="1.25">1.25x</option>
+                <option value="1.5">1.5x</option>
+              </select>
+            </div>
+
+            <div class="flex flex-col justify-end">
+              <label class="inline-flex items-center gap-2 p-2 rounded-xl bg-[#0b0f19] border border-[#1e293b] text-[11px] font-bold text-slate-300 cursor-pointer select-none">
+                <input id="audioFadeToggle" type="checkbox" checked class="accent-cyan-400 w-4 h-4" />
+                <span>🎚️ Fade 0.3d</span>
+              </label>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- ========================================================================
+       MODE 2: CLIPPER LINK YOUTUBE (MODE TABLET / TERMUX & PC — OPSI 1)
+       ======================================================================== -->
+  <div id="viewModeYoutube" class="hidden flex-1 flex-col">
+    <main class="flex-1 max-w-[1600px] w-full mx-auto p-3 sm:p-4 grid grid-cols-1 lg:grid-cols-12 gap-4">
+
+      <!-- LEFT/CENTER COLUMN (7 COLS): YOUTUBE URL INPUT, PLAYER & TOUCH MARKERS -->
+      <section class="lg:col-span-7 flex flex-col gap-4">
+
+        <!-- 1. YouTube URL Input & Smart ID Parser -->
+        <div class="bg-[#131a2a] border border-[#1e293b] rounded-2xl p-4 flex flex-col gap-3">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div class="flex items-center gap-2">
+              <span class="w-7 h-7 rounded-lg bg-red-500/15 border border-red-500/30 text-red-400 flex items-center justify-center text-sm font-black">▶</span>
+              <div>
+                <h2 class="text-sm font-extrabold text-white">Tempel Link Video YouTube</h2>
+                <p class="text-[11px] text-slate-400">Mendukung link Watch, Shorts, Live, youtu.be, atau 11 karakter Video ID</p>
+              </div>
+            </div>
+
+            <button id="btnYtSampleLink" type="button" class="px-3 py-2 rounded-xl bg-red-500/15 hover:bg-red-500/25 border border-red-500/30 text-red-300 font-extrabold text-xs transition cursor-pointer">
+              🎬 Coba Contoh Link
+            </button>
+          </div>
+
+          <div class="flex flex-col sm:flex-row gap-2">
+            <input id="ytUrlInput" type="text" placeholder="https://www.youtube.com/watch?v=... atau https://youtu.be/..."
+              class="flex-1 bg-[#0b0f19] border border-[#1e293b] rounded-xl px-3.5 py-3 text-xs sm:text-sm text-white placeholder-slate-500 outline-none focus:border-red-500" />
+            <button id="btnYtLoad" type="button" class="px-5 py-3 rounded-xl bg-red-600 hover:bg-red-500 text-white font-extrabold text-xs sm:text-sm flex items-center justify-center gap-2 shadow-lg shadow-red-950/50 transition cursor-pointer shrink-0">
+              <span>▶️</span>
+              <span>Muat Video</span>
+            </button>
+          </div>
+
+          <div id="ytParsedInfo" class="text-xs text-slate-400 flex items-center justify-between bg-[#0b0f19] px-3 py-2 rounded-xl border border-[#1e293b]">
+            <span>Status: <strong id="ytStatusLabel" class="text-slate-200">Menunggu link YouTube...</strong></span>
+            <span id="ytVideoIdBadge" class="font-mono-code text-[11px] text-red-400">ID: -</span>
+          </div>
+        </div>
+
+        <!-- 2. Embedded YouTube IFrame Player Stage -->
+        <div class="bg-[#131a2a] border border-[#1e293b] rounded-2xl p-4 flex flex-col gap-3">
+          <div class="yt-aspect-box border border-[#1e293b]">
+            <div id="ytPlayerMount"></div>
+            <div id="ytPlayerPlaceholder" class="flex flex-col items-center justify-center p-6 text-center bg-[#070a12]">
+              <div class="w-14 h-14 rounded-2xl bg-red-500/10 border border-red-500/30 text-red-400 flex items-center justify-center text-2xl mb-3">
+                📺
+              </div>
+              <p class="text-sm font-extrabold text-white mb-1">Pemutar YouTube Siap Digunakan</p>
+              <p class="text-xs text-slate-400 max-w-md">
+                Tempel link video YouTube di atas lalu tekan <strong class="text-red-400">Muat Video</strong> (atau klik <strong class="text-red-300">Coba Contoh Link</strong>) untuk menandai detik potongan langsung di layar tablet Anda.
+              </p>
+            </div>
+          </div>
+
+          <!-- Live Timestamp & Large Tablet Touch Buttons -->
+          <div class="bg-[#0b0f19] border border-[#1e293b] rounded-xl p-3 flex flex-col gap-3">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div class="flex items-center gap-2">
+                <span class="text-xs font-bold text-slate-400">Posisi Pemutar Saat Ini:</span>
+                <span id="ytLiveTimeBadge" class="font-mono-code text-sm sm:text-base font-black text-cyan-400 bg-[#131a2a] px-3 py-1 rounded-lg border border-[#1e293b]">
+                  00:00.0
+                </span>
+              </div>
+
+              <div class="text-xs font-bold text-slate-300">
+                Durasi Klip: <span id="ytClipDurBadge" class="font-mono-code text-amber-400 text-sm">15.0 detik</span>
+              </div>
+            </div>
+
+            <!-- 3 Extra-Large Touch-Friendly Marker Buttons -->
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+              <button id="btnYtMarkIn" type="button" class="py-3.5 px-3 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-extrabold text-xs sm:text-sm flex items-center justify-center gap-1.5 shadow-md transition cursor-pointer">
+                <span>📍</span>
+                <span>Tandai IN (Mulai)</span>
+              </button>
+
+              <button id="btnYtMarkOut" type="button" class="py-3.5 px-3 rounded-xl bg-rose-500 hover:bg-rose-400 text-white font-extrabold text-xs sm:text-sm flex items-center justify-center gap-1.5 shadow-md transition cursor-pointer">
+                <span>🏁</span>
+                <span>Tandai OUT (Selesai)</span>
+              </button>
+
+              <button id="btnYtPlayRange" type="button" class="py-3.5 px-3 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-extrabold text-xs sm:text-sm flex items-center justify-center gap-1.5 shadow-md transition cursor-pointer">
+                <span>🔁</span>
+                <span>Putar Area IN → OUT</span>
+              </button>
+            </div>
+
+            <!-- Manual Time Inputs + Fine Nudge Controls -->
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-2 border-t border-[#1e293b]">
+              <!-- YT IN Adjuster -->
+              <div class="bg-[#131a2a] border border-emerald-500/30 rounded-xl p-2.5 flex flex-col gap-2">
+                <div class="flex items-center justify-between gap-2">
+                  <span class="text-xs font-extrabold text-emerald-400">Titik IN:</span>
+                  <input id="ytInManualInput" type="text" value="00:00.0" class="w-28 text-center font-mono-code text-xs font-bold bg-[#0b0f19] border border-[#1e293b] rounded-lg px-2 py-1.5 text-white outline-none focus:border-emerald-400" />
+                </div>
+                <div class="grid grid-cols-4 gap-1">
+                  <button type="button" data-yt-nudge="in" data-delta="-1" class="btn-yt-nudge py-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs font-mono-code font-bold text-slate-200 cursor-pointer">-1s</button>
+                  <button type="button" data-yt-nudge="in" data-delta="-0.5" class="btn-yt-nudge py-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs font-mono-code font-bold text-slate-200 cursor-pointer">-0.5s</button>
+                  <button type="button" data-yt-nudge="in" data-delta="0.5" class="btn-yt-nudge py-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs font-mono-code font-bold text-slate-200 cursor-pointer">+0.5s</button>
+                  <button type="button" data-yt-nudge="in" data-delta="1" class="btn-yt-nudge py-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs font-mono-code font-bold text-slate-200 cursor-pointer">+1s</button>
+                </div>
+              </div>
+
+              <!-- YT OUT Adjuster -->
+              <div class="bg-[#131a2a] border border-rose-500/30 rounded-xl p-2.5 flex flex-col gap-2">
+                <div class="flex items-center justify-between gap-2">
+                  <span class="text-xs font-extrabold text-rose-400">Titik OUT:</span>
+                  <input id="ytOutManualInput" type="text" value="00:15.0" class="w-28 text-center font-mono-code text-xs font-bold bg-[#0b0f19] border border-[#1e293b] rounded-lg px-2 py-1.5 text-white outline-none focus:border-rose-400" />
+                </div>
+                <div class="grid grid-cols-4 gap-1">
+                  <button type="button" data-yt-nudge="out" data-delta="-1" class="btn-yt-nudge py-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs font-mono-code font-bold text-slate-200 cursor-pointer">-1s</button>
+                  <button type="button" data-yt-nudge="out" data-delta="-0.5" class="btn-yt-nudge py-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs font-mono-code font-bold text-slate-200 cursor-pointer">-0.5s</button>
+                  <button type="button" data-yt-nudge="out" data-delta="0.5" class="btn-yt-nudge py-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs font-mono-code font-bold text-slate-200 cursor-pointer">+0.5s</button>
+                  <button type="button" data-yt-nudge="out" data-delta="1" class="btn-yt-nudge py-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs font-mono-code font-bold text-slate-200 cursor-pointer">+1s</button>
+                </div>
+              </div>
+            </div>
+
+            <!-- Add to YouTube Clip Queue -->
+            <div class="flex flex-col sm:flex-row gap-2 pt-1">
+              <input id="ytClipLabelInput" type="text" placeholder="Nama file klip (opsional, misal: hook_podcast_01)"
+                class="flex-1 bg-[#131a2a] border border-[#1e293b] rounded-xl px-3 py-2.5 text-xs text-white placeholder-slate-500 outline-none focus:border-amber-400" />
+              <button id="btnYtAddQueue" type="button" class="px-4 py-2.5 rounded-xl bg-cyan-500 hover:bg-cyan-400 text-slate-950 font-extrabold text-xs flex items-center justify-center gap-1.5 shadow-md transition cursor-pointer shrink-0">
+                <span>➕</span>
+                <span>Simpan ke Antrean Potongan YT</span>
+              </button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- RIGHT COLUMN (5 COLS): YT QUEUE, OUTPUT PRESETS & COMMAND GENERATOR -->
+      <section class="lg:col-span-5 flex flex-col gap-4">
+
+        <!-- 3. Output Configuration (Tablet Android Termux vs Laptop/PC) -->
+        <div class="bg-[#131a2a] border border-[#1e293b] rounded-2xl p-4 flex flex-col gap-3">
+          <div class="flex items-center gap-2">
+            <span class="text-base">⚙️</span>
+            <h2 class="text-xs font-extrabold uppercase tracking-wider text-cyan-400">Pengaturan Output Unduhan Parsial</h2>
+          </div>
+
+          <div class="flex flex-col gap-1">
+            <label for="ytDeviceSelect" class="text-xs font-bold text-slate-300">Target Perangkat & Lokasi Simpan</label>
+            <select id="ytDeviceSelect" class="w-full bg-[#0b0f19] border border-[#1e293b] rounded-xl px-3 py-2.5 text-xs font-bold text-white outline-none focus:border-cyan-400">
+              <option value="termux" selected>📱 Tablet Android (Termux → Folder Download/ClipForge)</option>
+              <option value="pc">💻 Laptop / PC (Terminal / CMD → Folder Saat Ini)</option>
+            </select>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+            <div class="flex flex-col gap-1">
+              <label for="ytQualitySelect" class="text-xs font-bold text-slate-300">Kualitas Video</label>
+              <select id="ytQualitySelect" class="w-full bg-[#0b0f19] border border-[#1e293b] rounded-xl px-3 py-2.5 text-xs font-bold text-white outline-none focus:border-cyan-400">
+                <option value="720" selected>720p HD (Cepat & Hemat Kuota)</option>
+                <option value="1080">1080p Full HD</option>
+                <option value="480">480p SD (Super Hemat)</option>
+                <option value="mp3">🎵 Audio MP3 Saja</option>
+              </select>
+            </div>
+
+            <div class="flex flex-col gap-1">
+              <label for="ytFramingSelect" class="text-xs font-bold text-slate-300">Opsi Pembingkaian</label>
+              <select id="ytFramingSelect" class="w-full bg-[#0b0f19] border border-[#1e293b] rounded-xl px-3 py-2.5 text-xs font-bold text-white outline-none focus:border-cyan-400">
+                <option value="copy" selected>⚡ Asli / Copy Stream (Super Cepat)</option>
+                <option value="crop916">📱 Auto-Crop Vertikal 9:16 (FFmpeg)</option>
+              </select>
+            </div>
+          </div>
+        </div>
+
+        <!-- 4. Automatic yt-dlp + FFmpeg Partial-Download Command Generator -->
+        <div class="bg-[#131a2a] border border-amber-500/40 rounded-2xl p-4 flex flex-col gap-3.5 shadow-lg">
+          <div class="flex items-center justify-between">
+            <div class="flex items-center gap-2">
+              <span class="text-base">🚀</span>
+              <h2 class="text-xs font-extrabold uppercase tracking-wider text-amber-400">Generator Perintah Potong Kilat</h2>
+            </div>
+            <span class="text-[10px] font-mono-code px-2 py-0.5 rounded bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">
+              Hemat Kuota (Partial Download)
+            </span>
+          </div>
+
+          <p class="text-xs text-slate-300 leading-relaxed">
+            Perintah di bawah menggunakan <code class="text-amber-300 font-mono-code">--download-sections</code> agar hanya mengunduh detik pilihan Anda saja—tanpa mengunduh video berdurasi panjang secara penuh.
+          </p>
+
+          <!-- Box A: Active Single Clip Command -->
+          <div class="bg-[#0b0f19] border border-[#1e293b] rounded-xl p-3 flex flex-col gap-2">
+            <div class="flex items-center justify-between gap-2">
+              <span class="text-xs font-extrabold text-cyan-400">1. Perintah Klip Aktif (1 Potongan)</span>
+              <button id="btnCopyYtSingle" type="button" class="px-3 py-1.5 rounded-lg bg-cyan-500 hover:bg-cyan-400 text-slate-950 font-extrabold text-xs flex items-center gap-1 transition cursor-pointer">
+                <span>📋</span>
+                <span>Salin Perintah</span>
+              </button>
+            </div>
+            <textarea id="ytSingleCmdBox" rows="3" readonly
+              class="w-full bg-[#070a11] border border-[#1e293b] rounded-lg p-2.5 font-mono-code text-[11px] text-emerald-300 leading-relaxed outline-none resize-none"></textarea>
+          </div>
+
+          <!-- Box B: Batch Queue Multi-Clip Command -->
+          <div class="bg-[#0b0f19] border border-[#1e293b] rounded-xl p-3 flex flex-col gap-2">
+            <div class="flex items-center justify-between gap-2">
+              <span class="text-xs font-extrabold text-amber-400">2. Perintah Batch Semua Antrean (<span id="ytQueueBatchCount">0</span> Klip)</span>
+              <button id="btnCopyYtBatch" type="button" class="px-3 py-1.5 rounded-lg bg-amber-500 hover:bg-amber-400 text-slate-950 font-extrabold text-xs flex items-center gap-1 transition cursor-pointer">
+                <span>📋</span>
+                <span>Salin Batch</span>
+              </button>
+            </div>
+            <textarea id="ytBatchCmdBox" rows="3" readonly
+              class="w-full bg-[#070a11] border border-[#1e293b] rounded-lg p-2.5 font-mono-code text-[11px] text-amber-200 leading-relaxed outline-none resize-none"></textarea>
+          </div>
+
+          <!-- Saved YouTube Queue Items List -->
+          <div class="flex flex-col gap-2 pt-1 border-t border-[#1e293b]">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-extrabold text-slate-300">📑 Daftar Antrean Potongan YT</span>
+              <button id="btnClearYtQueue" type="button" class="text-xs text-rose-400 hover:text-rose-300 font-bold cursor-pointer">Hapus Semua</button>
+            </div>
+            <div id="ytQueueListContainer" class="flex flex-col gap-2 max-h-[180px] overflow-y-auto pr-0.5">
+              <div class="text-center py-4 px-3 rounded-xl bg-[#0b0f19]/70 border border-dashed border-[#1e293b] text-xs text-slate-500">
+                Belum ada potongan tersimpan di antrean YouTube.
+              </div>
+            </div>
+          </div>
+
+          <!-- Seamless Bridge Button to Mode 1 Editor -->
+          <button id="btnOpenResultInEditor" type="button" class="w-full py-3.5 px-4 rounded-xl bg-gradient-to-r from-cyan-500 to-emerald-500 hover:from-cyan-400 hover:to-emerald-400 text-slate-950 font-extrabold text-xs sm:text-sm flex items-center justify-center gap-2 shadow-lg transition cursor-pointer">
+            <span>📂</span>
+            <span>Buka File Hasil Potongan di Editor 9:16</span>
+          </button>
+        </div>
+
+        <!-- 5. Collapsible Termux 1x Setup Guide (Specifically for Android Tablets) -->
+        <details class="bg-[#131a2a] border border-[#1e293b] rounded-2xl p-4 group">
+          <summary class="flex items-center justify-between cursor-pointer list-none font-extrabold text-xs sm:text-sm text-slate-200 select-none">
+            <span class="flex items-center gap-2">
+              <span>🛠️</span>
+              <span>Panduan Setup Termux 1x Pakai (Khusus Tablet Android)</span>
+            </span>
+            <span class="text-cyan-400 text-xs group-open:rotate-180 transition-transform">▼</span>
+          </summary>
+
+          <div class="mt-3 pt-3 border-t border-[#1e293b] flex flex-col gap-2.5 text-xs text-slate-300">
+            <p class="leading-relaxed text-slate-400">
+              Instal aplikasi <strong class="text-white">Termux</strong> (disarankan dari F-Droid/GitHub), lalu tempel dan jalankan perintah instalasi satu kali berikut:
+            </p>
+            <div class="bg-[#0b0f19] border border-[#1e293b] rounded-xl p-2.5 flex flex-col gap-2">
+              <code id="termuxSetupCmd" class="font-mono-code text-[11px] text-cyan-300 break-all">pkg update && pkg upgrade -y && pkg install python ffmpeg -y && pip install yt-dlp && termux-setup-storage</code>
+              <button id="btnCopyTermuxSetup" type="button" class="self-end px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-cyan-300 font-extrabold text-xs cursor-pointer">
+                📋 Salin Perintah Setup Termux
+              </button>
+            </div>
+            <p class="text-[11px] text-slate-400">
+              Setelah selesai, setiap potongan video yang Anda jalankan di Termux akan otomatis masuk ke folder <strong class="text-emerald-300">Download/ClipForge</strong> di galeri tablet Anda.
+            </p>
+          </div>
+        </details>
+
+      </section>
+    </main>
+  </div>
+
+  <!-- ========================================================================
+       MODALS: RENDER PROGRESS & EXPORT RESULT PREVIEW
+       ======================================================================== -->
+  <div id="renderModal" class="fixed inset-0 z-50 bg-slate-950/85 backdrop-blur-md hidden items-center justify-center p-4">
+    <div class="bg-[#131a2a] border border-slate-700 rounded-2xl max-w-md w-full p-6 text-center shadow-2xl flex flex-col gap-4">
+      <div class="text-4xl">🎬</div>
+      <div>
+        <h3 id="renderModalTitle" class="text-base font-extrabold text-white">Merender Klip Video (.WebM)</h3>
+        <p id="renderModalSub" class="text-xs text-slate-400 mt-1">
+          Memproses video 30 FPS + audio jernih secara lokal di browser Anda...
+        </p>
+      </div>
+
+      <div class="w-full h-3 bg-[#0b0f19] rounded-full overflow-hidden border border-[#1e293b]">
+        <div id="renderProgressBar" class="h-full w-0 bg-gradient-to-r from-cyan-400 to-amber-400 transition-all duration-150"></div>
+      </div>
+
+      <div id="renderPercentLabel" class="font-mono-code text-lg font-black text-cyan-400">0%</div>
+
+      <button id="btnCancelRender" type="button" class="py-2.5 px-4 rounded-xl bg-rose-500/20 hover:bg-rose-500/30 border border-rose-500/40 text-rose-300 text-xs font-extrabold cursor-pointer">
+        Batalkan Proses Render
+      </button>
+    </div>
+  </div>
+
+  <div id="resultModal" class="fixed inset-0 z-50 bg-slate-950/85 backdrop-blur-md hidden items-center justify-center p-4">
+    <div class="bg-[#131a2a] border border-slate-700 rounded-2xl max-w-lg w-full p-5 shadow-2xl flex flex-col gap-4">
+      <div class="flex items-center justify-between">
+        <div class="flex items-center gap-2">
+          <span class="text-xl">🎉</span>
+          <h3 class="text-sm sm:text-base font-extrabold text-white">Video Berhasil Diekspor!</h3>
+        </div>
+        <button id="btnCloseResultModal" type="button" class="w-9 h-9 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 font-bold cursor-pointer">✕</button>
+      </div>
+
+      <video id="exportedPreviewPlayer" controls playsinline class="w-full max-h-[340px] rounded-xl bg-black border border-[#1e293b]"></video>
+
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <span id="resultFileInfo" class="text-xs font-mono-code text-slate-400">Format: WebM • Bebas Watermark</span>
+        <a id="btnManualDownload" href="#" download="ClipForge_Export.webm" class="px-4 py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-extrabold text-xs inline-flex items-center gap-1.5">
+          <span>⬇️</span>
+          <span>Unduh Ulang (.WebM)</span>
+        </a>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Stack -->
+  <div id="toastContainer" class="fixed bottom-4 right-4 z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+  <!-- Official YouTube IFrame Player API -->
+  <script src="https://www.youtube.com/iframe_api"></script>
+
+  <script>
+    /**
+     * ==========================================================================
+     * CLIPFORGE STUDIO — COMPLETE DUAL-MODE ENGINE (LOCAL 9:16 + YOUTUBE FAST-CUT)
+     * ==========================================================================
+     */
+    const state = {
+      activeMode: 'local', // 'local' | 'youtube'
+
+      // Mode 1: Local Video State
+      videoLoaded: false,
+      videoUrl: null,
+      videoName: '',
+      duration: 0,
+      srcWidth: 1280,
+      srcHeight: 720,
+
+      inTime: 0,
+      outTime: 0,
+      zoom: 1,
+      loopSelection: true,
+      safeZone: false,
+      dragTarget: null,
+
+      peaks: [],
+      viralMoments: [],
+      clipQueue: [],
+
+      aspectRatio: '9:16',
+      reframeMode: 'blur-bg',
+      hookTitle: '',
+      hookColor: '#f59e0b',
+      speed: 1.0,
+      audioFade: true,
+
+      audioCtx: null,
+      mediaSourceNode: null,
+      gainNode: null,
+      streamDestNode: null,
+
+      isRendering: false,
+      renderCancelled: false,
+      mediaRecorder: null,
+      recordedChunks: [],
+      lastExportUrl: null,
+
+      // Mode 2: YouTube Fast-Cut State
+      ytApiReady: false,
+      ytPlayer: null,
+      ytVideoId: '',
+      ytUrl: '',
+      ytInSec: 0,
+      ytOutSec: 15,
+      ytLoopRange: false,
+      ytQueue: [] // [{ id, label, start, end }]
+    };
+
+    const dom = {
+      // Mode Switcher
+      tabModeLocal: document.getElementById('tabModeLocal'),
+      tabModeYoutube: document.getElementById('tabModeYoutube'),
+      viewModeLocal: document.getElementById('viewModeLocal'),
+      viewModeYoutube: document.getElementById('viewModeYoutube'),
+
+      // Mode 1 Elements
+      video: document.getElementById('sourceVideo'),
+      btnLoadDemo: document.getElementById('btnLoadDemo'),
+      btnOverlayDemo: document.getElementById('btnOverlayDemo'),
+      videoFileInput: document.getElementById('videoFileInput'),
+      btnExportActive: document.getElementById('btnExportActive'),
+
+      btnDetectViral: document.getElementById('btnDetectViral'),
+      viralCountBadge: document.getElementById('viralCountBadge'),
+      viralListContainer: document.getElementById('viralListContainer'),
+      autoSplitBtns: document.querySelectorAll('.btn-autosplit'),
+
+      videoMetaBadge: document.getElementById('videoMetaBadge'),
+      outputResBadge: document.getElementById('outputResBadge'),
+      safeZoneToggle: document.getElementById('safeZoneToggle'),
+      videoDropZone: document.getElementById('videoDropZone'),
+      emptyDropOverlay: document.getElementById('emptyDropOverlay'),
+      previewCanvas: document.getElementById('previewCanvas'),
+
+      btnStepBack: document.getElementById('btnStepBack'),
+      btnPlayPause: document.getElementById('btnPlayPause'),
+      playIcon: document.getElementById('playIcon'),
+      playLabel: document.getElementById('playLabel'),
+      btnStepFwd: document.getElementById('btnStepFwd'),
+      timecodeDisplay: document.getElementById('timecodeDisplay'),
+      loopSelectionToggle: document.getElementById('loopSelectionToggle'),
+
+      zoomBtns: document.querySelectorAll('.btn-zoom'),
+      waveformScrollContainer: document.getElementById('waveformScrollContainer'),
+      waveformCanvas: document.getElementById('waveformCanvas'),
+      inTimeLabel: document.getElementById('inTimeLabel'),
+      outTimeLabel: document.getElementById('outTimeLabel'),
+      btnSetInNow: document.getElementById('btnSetInNow'),
+      btnSetOutNow: document.getElementById('btnSetOutNow'),
+      nudgeBtns: document.querySelectorAll('.btn-nudge'),
+      selectedDurLabel: document.getElementById('selectedDurLabel'),
+      btnAddToQueue: document.getElementById('btnAddToQueue'),
+
+      queueCountBadge: document.getElementById('queueCountBadge'),
+      btnClearQueue: document.getElementById('btnClearQueue'),
+      clipQueueContainer: document.getElementById('clipQueueContainer'),
+      btnMergeExport: document.getElementById('btnMergeExport'),
+
+      aspectSelect: document.getElementById('aspectSelect'),
+      reframeModeSelect: document.getElementById('reframeModeSelect'),
+      hookTitleInput: document.getElementById('hookTitleInput'),
+      hookColorBtns: document.querySelectorAll('#hookColorGroup button'),
+      speedSelect: document.getElementById('speedSelect'),
+      audioFadeToggle: document.getElementById('audioFadeToggle'),
+
+      // Mode 2 Elements
+      ytUrlInput: document.getElementById('ytUrlInput'),
+      btnYtSampleLink: document.getElementById('btnYtSampleLink'),
+      btnYtLoad: document.getElementById('btnYtLoad'),
+      ytStatusLabel: document.getElementById('ytStatusLabel'),
+      ytVideoIdBadge: document.getElementById('ytVideoIdBadge'),
+      ytPlayerPlaceholder: document.getElementById('ytPlayerPlaceholder'),
+      ytLiveTimeBadge: document.getElementById('ytLiveTimeBadge'),
+      ytClipDurBadge: document.getElementById('ytClipDurBadge'),
+
+      btnYtMarkIn: document.getElementById('btnYtMarkIn'),
+      btnYtMarkOut: document.getElementById('btnYtMarkOut'),
+      btnYtPlayRange: document.getElementById('btnYtPlayRange'),
+      ytInManualInput: document.getElementById('ytInManualInput'),
+      ytOutManualInput: document.getElementById('ytOutManualInput'),
+      ytNudgeBtns: document.querySelectorAll('.btn-yt-nudge'),
+      ytClipLabelInput: document.getElementById('ytClipLabelInput'),
+      btnYtAddQueue: document.getElementById('btnYtAddQueue'),
+
+      ytDeviceSelect: document.getElementById('ytDeviceSelect'),
+      ytQualitySelect: document.getElementById('ytQualitySelect'),
+      ytFramingSelect: document.getElementById('ytFramingSelect'),
+      ytSingleCmdBox: document.getElementById('ytSingleCmdBox'),
+      btnCopyYtSingle: document.getElementById('btnCopyYtSingle'),
+      ytQueueBatchCount: document.getElementById('ytQueueBatchCount'),
+      ytBatchCmdBox: document.getElementById('ytBatchCmdBox'),
+      btnCopyYtBatch: document.getElementById('btnCopyYtBatch'),
+      btnClearYtQueue: document.getElementById('btnClearYtQueue'),
+      ytQueueListContainer: document.getElementById('ytQueueListContainer'),
+      btnOpenResultInEditor: document.getElementById('btnOpenResultInEditor'),
+      termuxSetupCmd: document.getElementById('termuxSetupCmd'),
+      btnCopyTermuxSetup: document.getElementById('btnCopyTermuxSetup'),
+
+      // Modals
+      renderModal: document.getElementById('renderModal'),
+      renderModalTitle: document.getElementById('renderModalTitle'),
+      renderModalSub: document.getElementById('renderModalSub'),
+      renderProgressBar: document.getElementById('renderProgressBar'),
+      renderPercentLabel: document.getElementById('renderPercentLabel'),
+      btnCancelRender: document.getElementById('btnCancelRender'),
+
+      resultModal: document.getElementById('resultModal'),
+      btnCloseResultModal: document.getElementById('btnCloseResultModal'),
+      exportedPreviewPlayer: document.getElementById('exportedPreviewPlayer'),
+      resultFileInfo: document.getElementById('resultFileInfo'),
+      btnManualDownload: document.getElementById('btnManualDownload'),
+      toastContainer: document.getElementById('toastContainer')
+    };
+
+    const previewCtx = dom.previewCanvas.getContext('2d');
+    const waveCtx = dom.waveformCanvas.getContext('2d');
+
+    const blurBufferCanvas = document.createElement('canvas');
+    blurBufferCanvas.width = 180;
+    blurBufferCanvas.height = 320;
+    const blurBufferCtx = blurBufferCanvas.getContext('2d');
+
+    // ==========================================================================
+    // 1. SHARED UTILITIES & CLIPBOARD HELPER
+    // ==========================================================================
+    function showToast(msg) {
+      const el = document.createElement('div');
+      el.className = 'px-4 py-2.5 rounded-xl bg-slate-800 border border-slate-700 text-white text-xs font-bold shadow-xl transition-all duration-200';
+      el.textContent = msg;
+      dom.toastContainer.appendChild(el);
+      setTimeout(() => {
+        el.style.opacity = '0';
+        el.style.transform = 'translateY(8px)';
+        setTimeout(() => el.remove(), 220);
+      }, 3000);
+    }
+
+    function copyTextToClipboard(text, successMsg) {
+      const tempArea = document.createElement('textarea');
+      tempArea.value = text;
+      tempArea.style.position = 'fixed';
+      tempArea.style.left = '-9999px';
+      document.body.appendChild(tempArea);
+      tempArea.select();
+      try {
+        document.execCommand('copy');
+        showToast(successMsg || '📋 Perintah berhasil disalin ke clipboard!');
+      } catch (err) {
+        showToast('⚠️ Gagal menyalin otomatis, silakan salin teks secara manual.');
+      }
+      tempArea.remove();
+    }
+
+    function formatTime(seconds) {
+      const s = Math.max(0, Number(seconds) || 0);
+      const mins = String(Math.floor(s / 60)).padStart(2, '0');
+      const secs = String(Math.floor(s % 60)).padStart(2, '0');
+      const tenths = Math.floor((s % 1) * 10);
+      return `${mins}:${secs}.${tenths}`;
+    }
+
+    function formatYtSectionTime(seconds) {
+      const s = Math.max(0, Number(seconds) || 0);
+      const hrs = Math.floor(s / 3600);
+      const mins = Math.floor((s % 3600) / 60);
+      const rem = (s % 60).toFixed(1).padStart(4, '0');
+      if (hrs > 0) {
+        return `${String(hrs).padStart(2, '0')}:${String(mins).padStart(2, '0')}:${rem}`;
+      }
+      return `${String(mins).padStart(2, '0')}:${rem}`;
+    }
+
+    function parseFlexibleTimeInput(val) {
+      const str = String(val || '').trim();
+      if (!str) return 0;
+      if (str.includes(':')) {
+        const parts = str.split(':').map(p => parseFloat(p) || 0);
+        if (parts.length === 3) return parts[0] * 3600 + parts[1] * 60 + parts[2];
+        if (parts.length === 2) return parts[0] * 60 + parts[1];
+      }
+      return Math.max(0, parseFloat(str) || 0);
+    }
+
+    function switchAppMode(mode) {
+      state.activeMode = mode;
+      if (mode === 'local') {
+        dom.viewModeLocal.classList.remove('hidden');
+        dom.viewModeLocal.classList.add('flex');
+        dom.viewModeYoutube.classList.add('hidden');
+        dom.viewModeYoutube.classList.remove('flex');
+
+        dom.tabModeLocal.className =
+          'px-3 sm:px-5 py-2.5 rounded-xl font-extrabold text-xs sm:text-sm flex items-center justify-center gap-2 transition-all bg-gradient-to-r from-cyan-500 to-sky-500 text-slate-950 shadow-md cursor-pointer';
+        dom.tabModeYoutube.className =
+          'px-3 sm:px-5 py-2.5 rounded-xl font-extrabold text-xs sm:text-sm flex items-center justify-center gap-2 transition-all text-slate-300 hover:text-white cursor-pointer';
+        drawWaveformTimeline();
+      } else {
+        if (state.videoLoaded && !dom.video.paused) dom.video.pause();
+        dom.viewModeYoutube.classList.remove('hidden');
+        dom.viewModeYoutube.classList.add('flex');
+        dom.viewModeLocal.classList.add('hidden');
+        dom.viewModeLocal.classList.remove('flex');
+
+        dom.tabModeYoutube.className =
+          'px-3 sm:px-5 py-2.5 rounded-xl font-extrabold text-xs sm:text-sm flex items-center justify-center gap-2 transition-all bg-gradient-to-r from-red-600 to-rose-600 text-white shadow-md cursor-pointer';
+        dom.tabModeLocal.className =
+          'px-3 sm:px-5 py-2.5 rounded-xl font-extrabold text-xs sm:text-sm flex items-center justify-center gap-2 transition-all text-slate-300 hover:text-white cursor-pointer';
+        regenerateYoutubeCommands();
+      }
+    }
+
+    // ==========================================================================
+    // 2. MODE 1: LOCAL VIDEO ENGINE, WAVEFORM, AI DETECTOR & .WEBM EXPORTER
+    // ==========================================================================
+    function ensureAudioPipeline() {
+      if (!state.audioCtx) {
+        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+        state.audioCtx = new AudioCtx();
+        state.mediaSourceNode = state.audioCtx.createMediaElementSource(dom.video);
+        state.gainNode = state.audioCtx.createGain();
+        state.gainNode.gain.value = 1.0;
+        state.streamDestNode = state.audioCtx.createMediaStreamDestination();
+
+        state.mediaSourceNode.connect(state.gainNode);
+        state.gainNode.connect(state.audioCtx.destination);
+        state.gainNode.connect(state.streamDestNode);
+      }
+      if (state.audioCtx.state === 'suspended') {
+        state.audioCtx.resume();
+      }
+    }
+
+    function updateDynamicAudioGain(currentTime, segStart, segEnd) {
+      if (!state.gainNode || !state.audioCtx) return;
+      let mult = 1.0;
+      if (state.audioFade && segEnd > segStart + 0.7) {
+        const fadeDur = 0.3;
+        const distStart = currentTime - segStart;
+        const distEnd = segEnd - currentTime;
+        if (distStart >= 0 && distStart < fadeDur) {
+          mult = Math.max(0.02, distStart / fadeDur);
+        } else if (distEnd >= 0 && distEnd < fadeDur) {
+          mult = Math.max(0.02, distEnd / fadeDur);
+        }
+      }
+      state.gainNode.gain.setTargetAtTime(mult, state.audioCtx.currentTime, 0.02);
+    }
+
+    async function generateAndLoadDemoVideo() {
+      dom.btnLoadDemo.disabled = true;
+      dom.btnLoadDemo.innerHTML = `<span>⏳</span><span>Membuat Video Demo 45d...</span>`;
+      showToast('⚙️ Membangun video podcast demo 45 detik dengan waveform & suara...');
+
+      try {
+        const demoDur = 45;
+        const fps = 24;
+        const w = 854;
+        const h = 480;
+
+        const offCanvas = document.createElement('canvas');
+        offCanvas.width = w;
+        offCanvas.height = h;
+        const ctx = offCanvas.getContext('2d');
+
+        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+        const synthCtx = new AudioCtx();
+        const dest = synthCtx.createMediaStreamDestination();
+        const masterGain = synthCtx.createGain();
+        masterGain.gain.value = 0.38;
+        masterGain.connect(dest);
+
+        const chapters = [
+          { start: 0, end: 8, title: 'INTRO: KENAPA VIDEO PENDEK VIRAL?', energy: 0.72, color: '#06b6d4' },
+          { start: 8, end: 19, title: 'MOMEN VIRAL #1: HOOK 3 DETIK PERTAMA!', energy: 1.0, color: '#f59e0b' },
+          { start: 19, end: 26, title: 'JEDA TRANSISI & PENJELASAN TEKNIS', energy: 0.24, color: '#94a3b8' },
+          { start: 26, end: 37, title: 'MOMEN VIRAL #2: RAHASIA RETENTION AUDIENS!', energy: 0.96, color: '#ef4444' },
+          { start: 37, end: 45, title: 'CLOSING: PRAKTIK LANGSUNG DI CLIPFORGE', energy: 0.80, color: '#10b981' }
+        ];
+
+        const now = synthCtx.currentTime;
+        for (let t = 0.4; t < demoDur - 0.5; t += 0.35) {
+          const ch = chapters.find(c => t >= c.start && t < c.end) || chapters[0];
+          if (Math.abs(t - ch.start) < 0.6) continue;
+          if (ch.energy < 0.4 && Math.sin(t * 3) > 0) continue;
+
+          const osc = synthCtx.createOscillator();
+          const filter = synthCtx.createBiquadFilter();
+          const g = synthCtx.createGain();
+
+          osc.type = 'sawtooth';
+          const baseFreq = 132 + ch.energy * 55 + Math.sin(t * 5) * 20;
+          osc.frequency.setValueAtTime(baseFreq, now + t);
+
+          filter.type = 'bandpass';
+          filter.frequency.setValueAtTime(720, now + t);
+          filter.Q.setValueAtTime(2.2, now + t);
+
+          const peakGain = 0.12 + ch.energy * 0.45;
+          g.gain.setValueAtTime(0.001, now + t);
+          g.gain.exponentialRampToValueAtTime(peakGain, now + t + 0.04);
+          g.gain.exponentialRampToValueAtTime(0.001, now + t + 0.24);
+
+          osc.connect(filter);
+          filter.connect(g);
+          g.connect(masterGain);
+
+          osc.start(now + t);
+          osc.stop(now + t + 0.26);
+        }
+
+        const canvasStream = offCanvas.captureStream(fps);
+        const combined = new MediaStream([
+          ...canvasStream.getVideoTracks(),
+          ...dest.stream.getAudioTracks()
+        ]);
+
+        const mime = MediaRecorder.isTypeSupported('video/webm;codecs=vp8,opus')
+          ? 'video/webm;codecs=vp8,opus'
+          : 'video/webm';
+
+        const recorder = new MediaRecorder(combined, { mimeType: mime, videoBitsPerSecond: 1800000 });
+        const chunks = [];
+        recorder.ondataavailable = e => { if (e.data.size > 0) chunks.push(e.data); };
+
+        const recordingDone = new Promise(resolve => {
+          recorder.onstop = () => resolve(new Blob(chunks, { type: 'video/webm' }));
+        });
+
+        recorder.start(250);
+
+        const startPerf = performance.now();
+        await new Promise(resolve => {
+          function drawDemoFrame() {
+            const elapsed = (performance.now() - startPerf) / 1000;
+            if (elapsed >= demoDur) {
+              resolve();
+              return;
+            }
+
+            const ch = chapters.find(c => elapsed >= c.start && elapsed < c.end) || chapters[0];
+            const grad = ctx.createLinearGradient(0, 0, w, h);
+            grad.addColorStop(0, '#0b0f19');
+            grad.addColorStop(1, '#162038');
+            ctx.fillStyle = grad;
+            ctx.fillRect(0, 0, w, h);
+
+            ctx.strokeStyle = 'rgba(255,255,255,0.04)';
+            ctx.lineWidth = 1;
+            for (let gx = 0; gx < w; gx += 40) {
+              ctx.beginPath(); ctx.moveTo(gx, 0); ctx.lineTo(gx, h); ctx.stroke();
+            }
+
+            // Speaker Avatar Card
+            ctx.fillStyle = '#1e293b';
+            ctx.beginPath();
+            ctx.arc(210, 235, 92, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.lineWidth = 5;
+            ctx.strokeStyle = ch.color;
+            ctx.stroke();
+
+            ctx.fillStyle = '#fde68a';
+            ctx.beginPath();
+            ctx.arc(210, 215, 42, 0, Math.PI * 2);
+            ctx.fill();
+
+            ctx.strokeStyle = '#0f172a';
+            ctx.lineWidth = 8;
+            ctx.beginPath();
+            ctx.arc(210, 212, 46, Math.PI, 0);
+            ctx.stroke();
+
+            const mouthOpen = Math.abs(Math.sin(elapsed * 14)) * (8 + ch.energy * 12);
+            ctx.fillStyle = '#0f172a';
+            ctx.beginPath();
+            ctx.ellipse(210, 232, 12, Math.max(2, mouthOpen * 0.5), 0, 0, Math.PI * 2);
+            ctx.fill();
+
+            ctx.fillStyle = ch.color;
+            ctx.font = '800 15px Inter, sans-serif';
+            ctx.fillText('PODCAST STUDIO INDONESIA • DEMO 45 DETIK', 345, 135);
+
+            ctx.fillStyle = '#ffffff';
+            ctx.font = '900 25px Inter, sans-serif';
+            const words = ch.title.split(' ');
+            ctx.fillText(words.slice(0, 3).join(' '), 345, 178);
+            ctx.fillText(words.slice(3).join(' '), 345, 212);
+
+            for (let i = 0; i < 28; i++) {
+              const barH = 12 + Math.abs(Math.sin(elapsed * 11 + i * 0.55)) * (75 * ch.energy);
+              ctx.fillStyle = i % 2 === 0 ? ch.color : '#64748b';
+              ctx.fillRect(345 + i * 15, 310 - barH / 2, 9, barH);
+            }
+
+            ctx.fillStyle = 'rgba(255,255,255,0.12)';
+            ctx.fillRect(40, h - 36, w - 80, 8);
+            ctx.fillStyle = ch.color;
+            ctx.fillRect(40, h - 36, (w - 80) * (elapsed / demoDur), 8);
+
+            ctx.fillStyle = '#cbd5e1';
+            ctx.font = '700 14px monospace';
+            ctx.fillText(`TIMECODE: ${formatTime(elapsed)} / 00:45.0`, 40, h - 48);
+
+            requestAnimationFrame(drawDemoFrame);
+          }
+          requestAnimationFrame(drawDemoFrame);
+        });
+
+        recorder.stop();
+        const demoBlob = await recordingDone;
+        await synthCtx.close();
+
+        await loadVideoBlob(demoBlob, 'Podcast_Demo_45Detik.webm');
+        showToast('✅ Video Demo 45 Detik siap dipotong!');
+      } catch (err) {
+        console.error(err);
+        showToast('❌ Gagal membuat video demo. Silakan unggah file video Anda.');
+      } finally {
+        dom.btnLoadDemo.disabled = false;
+        dom.btnLoadDemo.innerHTML = `<span>⚡</span><span>Muat Video Demo (45 Detik)</span>`;
+      }
+    }
+
+    async function loadVideoBlob(fileOrBlob, fileName) {
+      if (state.videoUrl) URL.revokeObjectURL(state.videoUrl);
+      state.videoUrl = URL.createObjectURL(fileOrBlob);
+      state.videoName = fileName || 'Video_ClipForge.mp4';
+
+      dom.video.src = state.videoUrl;
+      dom.video.load();
+
+      await new Promise((resolve, reject) => {
+        dom.video.onloadedmetadata = () => resolve();
+        dom.video.onerror = () => reject(new Error('Format video tidak didukung browser.'));
+      });
+
+      state.videoLoaded = true;
+      state.duration = Math.max(0.5, dom.video.duration || 10);
+      state.srcWidth = dom.video.videoWidth || 1280;
+      state.srcHeight = dom.video.videoHeight || 720;
+
+      state.inTime = 0;
+      state.outTime = state.duration;
+      state.clipQueue = [];
+      state.viralMoments = [];
+
+      dom.emptyDropOverlay.classList.add('hidden');
+      dom.videoMetaBadge.textContent = `${state.srcWidth}×${state.srcHeight} • ${formatTime(state.duration)}`;
+
+      updateCanvasResolution();
+      updateTrimLabels();
+      renderClipQueueUI();
+
+      await decodeVideoAudioWaveform(fileOrBlob);
+      runSmartViralDetector();
+
+      dom.video.currentTime = 0.01;
+    }
+
+    async function decodeVideoAudioWaveform(blob) {
+      const targetBins = 1200;
+      try {
+        const arrayBuf = await blob.arrayBuffer();
+        const tempCtx = new (window.AudioContext || window.webkitAudioContext)();
+        const audioBuf = await tempCtx.decodeAudioData(arrayBuf);
+        const channel = audioBuf.getChannelData(0);
+        const blockSize = Math.max(1, Math.floor(channel.length / targetBins));
+
+        const peaks = new Array(targetBins).fill(0);
+        let maxPeak = 0.001;
+
+        for (let i = 0; i < targetBins; i++) {
+          let sumSq = 0;
+          const start = i * blockSize;
+          const end = Math.min(channel.length, start + blockSize);
+          for (let j = start; j < end; j += 4) {
+            const v = channel[j];
+            sumSq += v * v;
+          }
+          const rms = Math.sqrt(sumSq / Math.max(1, (end - start) / 4));
+          peaks[i] = rms;
+          if (rms > maxPeak) maxPeak = rms;
+        }
+
+        state.peaks = peaks.map(p => Math.min(1, p / maxPeak));
+        await tempCtx.close();
+      } catch (err) {
+        state.peaks = new Array(targetBins).fill(0).map((_, i) => {
+          const wave = Math.abs(Math.sin(i * 0.045) * Math.cos(i * 0.013));
+          return 0.15 + wave * 0.7;
+        });
+      }
+      drawWaveformTimeline();
+    }
+
+    function drawWaveformTimeline() {
+      const containerW = dom.waveformScrollContainer.clientWidth || 720;
+      const canvasW = Math.max(containerW, Math.round(containerW * state.zoom));
+      const canvasH = 122;
+
+      if (dom.waveformCanvas.width !== canvasW) {
+        dom.waveformCanvas.width = canvasW;
+      }
+
+      waveCtx.clearRect(0, 0, canvasW, canvasH);
+      waveCtx.fillStyle = '#0b0f19';
+      waveCtx.fillRect(0, 0, canvasW, canvasH);
+
+      const dur = Math.max(0.1, state.duration);
+      const tickStep = state.zoom >= 4 ? 1 : state.zoom >= 2 ? 2 : 5;
+      waveCtx.fillStyle = '#475569';
+      waveCtx.font = '600 10px monospace';
+      for (let t = 0; t <= dur; t += tickStep) {
+        const x = (t / dur) * canvasW;
+        waveCtx.fillRect(x, 0, 1, 10);
+        waveCtx.fillText(`${t}s`, x + 3, 11);
+      }
+
+      const peaks = state.peaks.length ? state.peaks : new Array(300).fill(0.25);
+      const barCount = Math.min(peaks.length, Math.floor(canvasW / 2.5));
+      const barW = Math.max(1.5, (canvasW / barCount) * 0.68);
+      const midY = canvasH / 2 + 4;
+
+      const inRatio = state.inTime / dur;
+      const outRatio = state.outTime / dur;
+
+      for (let i = 0; i < barCount; i++) {
+        const ratio = i / barCount;
+        const peakIdx = Math.floor(ratio * peaks.length);
+        const val = peaks[peakIdx] || 0.05;
+        const barH = Math.max(4, val * (canvasH - 34));
+        const x = ratio * canvasW;
+
+        const isSelected = ratio >= inRatio && ratio <= outRatio;
+        if (isSelected) {
+          waveCtx.fillStyle = val > 0.72 ? '#f59e0b' : '#06b6d4';
+        } else {
+          waveCtx.fillStyle = '#1e293b';
+        }
+        waveCtx.fillRect(x, midY - barH / 2, barW, barH);
+      }
+
+      const inX = inRatio * canvasW;
+      const outX = outRatio * canvasW;
+
+      waveCtx.fillStyle = 'rgba(5, 8, 15, 0.68)';
+      waveCtx.fillRect(0, 16, inX, canvasH - 16);
+      waveCtx.fillRect(outX, 16, canvasW - outX, canvasH - 16);
+
+      waveCtx.strokeStyle = 'rgba(6, 182, 212, 0.8)';
+      waveCtx.lineWidth = 2;
+      waveCtx.strokeRect(inX, 17, Math.max(2, outX - inX), canvasH - 18);
+
+      // Draggable IN Handle ([)
+      waveCtx.fillStyle = '#10b981';
+      waveCtx.fillRect(inX - 2, 16, 4, canvasH - 16);
+      waveCtx.beginPath();
+      waveCtx.roundRect(inX - 10, 16, 20, 22, 5);
+      waveCtx.fill();
+      waveCtx.fillStyle = '#04130d';
+      waveCtx.font = '900 12px monospace';
+      waveCtx.fillText('[', inX - 4, 31);
+
+      // Draggable OUT Handle (])
+      waveCtx.fillStyle = '#f43f5e';
+      waveCtx.fillRect(outX - 2, 16, 4, canvasH - 16);
+      waveCtx.beginPath();
+      waveCtx.roundRect(outX - 10, 16, 20, 22, 5);
+      waveCtx.fill();
+      waveCtx.fillStyle = '#ffffff';
+      waveCtx.font = '900 12px monospace';
+      waveCtx.fillText(']', outX - 4, 31);
+
+      // Playhead
+      const playRatio = Math.min(1, Math.max(0, (dom.video.currentTime || 0) / dur));
+      const playX = playRatio * canvasW;
+      waveCtx.fillStyle = '#ef4444';
+      waveCtx.fillRect(playX - 1, 0, 2.5, canvasH);
+      waveCtx.beginPath();
+      waveCtx.moveTo(playX - 6, 0);
+      waveCtx.lineTo(playX + 6, 0);
+      waveCtx.lineTo(playX, 9);
+      waveCtx.closePath();
+      waveCtx.fill();
+    }
+
+    function runSmartViralDetector() {
+      if (!state.videoLoaded || state.peaks.length === 0) {
+        showToast('⚠️ Muat video terlebih dahulu untuk mendeteksi momen viral.');
+        return;
+      }
+
+      const dur = state.duration;
+      const peaks = state.peaks;
+      const clipTargetDur = Math.min(25, Math.max(10, dur * 0.24));
+      const windowBins = Math.max(10, Math.floor((clipTargetDur / dur) * peaks.length));
+      const stepBins = Math.max(5, Math.floor(windowBins * 0.45));
+
+      const candidates = [];
+      for (let i = 0; i <= peaks.length - windowBins; i += stepBins) {
+        let sum = 0;
+        let peakSpike = 0;
+        for (let j = i; j < i + windowBins; j++) {
+          sum += peaks[j];
+          if (peaks[j] > peakSpike) peakSpike = peaks[j];
+        }
+        const avgEnergy = sum / windowBins;
+        const startSec = (i / peaks.length) * dur;
+        const endSec = Math.min(dur, startSec + clipTargetDur);
+
+        candidates.push({
+          start: Number(startSec.toFixed(1)),
+          end: Number(endSec.toFixed(1)),
+          rawScore: avgEnergy * 0.65 + peakSpike * 0.35
+        });
+      }
+
+      candidates.sort((a, b) => b.rawScore - a.rawScore);
+      const picked = [];
+      const labels = [
+        '🔥 Hook Puncak Energi Tinggi',
+        '⚡ Klimaks Pembahasan Utama',
+        '🎯 Insight Tajam & Padat',
+        '💡 Momen Emosional Vokal',
+        '🚀 Highlight Potensial FYP'
+      ];
+
+      for (const cand of candidates) {
+        const overlaps = picked.some(p => Math.abs(p.start - cand.start) < clipTargetDur * 0.65);
+        if (!overlaps) {
+          const score = Math.min(98, Math.max(76, Math.round(74 + cand.rawScore * 24)));
+          picked.push({
+            id: `viral_${picked.length + 1}`,
+            title: labels[picked.length % labels.length],
+            score,
+            start: cand.start,
+            end: cand.end
+          });
+        }
+        if (picked.length >= 5) break;
+      }
+
+      picked.sort((a, b) => a.start - b.start);
+      state.viralMoments = picked;
+      renderViralMomentsUI();
+      showToast(`✨ AI menemukan ${picked.length} momen viral terbaik!`);
+    }
+
+    function renderViralMomentsUI() {
+      dom.viralCountBadge.textContent = `${state.viralMoments.length} Momen`;
+      if (state.viralMoments.length === 0) return;
+
+      dom.viralListContainer.innerHTML = '';
+      state.viralMoments.forEach((m, idx) => {
+        const card = document.createElement('div');
+        card.className = 'p-3 rounded-xl bg-[#0b0f19] border border-[#1e293b] hover:border-cyan-500/50 transition flex flex-col gap-2';
+        card.innerHTML = `
+          <div class="flex items-start justify-between gap-2">
+            <div>
+              <div class="text-xs font-extrabold text-white">${m.title}</div>
+              <div class="text-[11px] font-mono-code text-slate-400 mt-0.5">
+                ${formatTime(m.start)} – ${formatTime(m.end)} (${(m.end - m.start).toFixed(1)}d)
+              </div>
+            </div>
+            <span class="px-2 py-0.5 rounded-md bg-emerald-500/15 border border-emerald-500/30 text-emerald-400 font-mono-code text-[11px] font-extrabold shrink-0">
+              ${m.score}/100
+            </span>
+          </div>
+          <div class="grid grid-cols-2 gap-1.5">
+            <button type="button" data-viral-act="select" data-idx="${idx}" class="py-2 px-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-cyan-300 font-extrabold text-[11px] cursor-pointer">
+              🎯 Pilih Momen
+            </button>
+            <button type="button" data-viral-act="queue" data-idx="${idx}" class="py-2 px-2 rounded-lg bg-amber-500/15 hover:bg-amber-500 hover:text-slate-950 border border-amber-500/30 text-amber-300 font-extrabold text-[11px] transition cursor-pointer">
+              + Antrean
+            </button>
+          </div>
+        `;
+        dom.viralListContainer.appendChild(card);
+      });
+    }
+
+    function autoSplitVideoByDuration(chunkSec) {
+      if (!state.videoLoaded) {
+        showToast('⚠️ Muat video terlebih dahulu sebelum melakukan Auto-Split.');
+        return;
+      }
+      const dur = state.duration;
+      let cursor = 0;
+      let part = 1;
+      let added = 0;
+
+      while (cursor < dur - 0.5) {
+        const end = Math.min(dur, cursor + chunkSec);
+        state.clipQueue.push({
+          id: `split_${Date.now()}_${part}`,
+          title: `Part ${part} (${chunkSec}s)`,
+          start: Number(cursor.toFixed(1)),
+          end: Number(end.toFixed(1)),
+          thumbUrl: captureThumbnailAt()
+        });
+        cursor = end;
+        part++;
+        added++;
+      }
+      renderClipQueueUI();
+      showToast(`🔪 Berhasil membagi video menjadi ${added} klip berurutan!`);
+    }
+
+    function captureThumbnailAt() {
+      const tc = document.createElement('canvas');
+      tc.width = 120;
+      tc.height = 68;
+      const tctx = tc.getContext('2d');
+      tctx.fillStyle = '#0f172a';
+      tctx.fillRect(0, 0, 120, 68);
+      if (dom.video.readyState >= 2) {
+        tctx.drawImage(dom.video, 0, 0, 120, 68);
+      }
+      return tc.toDataURL('image/jpeg', 0.65);
+    }
+
+    function addSegmentToQueue(title, start, end) {
+      if (!state.videoLoaded) {
+        showToast('⚠️ Muat video terlebih dahulu!');
+        return;
+      }
+      const s = Math.max(0, Math.min(state.duration - 0.2, start));
+      const e = Math.max(s + 0.2, Math.min(state.duration, end));
+
+      state.clipQueue.push({
+        id: `clip_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+        title: title || `Klip #${state.clipQueue.length + 1}`,
+        start: Number(s.toFixed(1)),
+        end: Number(e.toFixed(1)),
+        thumbUrl: captureThumbnailAt()
+      });
+
+      renderClipQueueUI();
+      showToast(`➕ Klip "${title || `Klip #${state.clipQueue.length}`}" ditambahkan ke antrean!`);
+    }
+
+    function renderClipQueueUI() {
+      dom.queueCountBadge.textContent = `${state.clipQueue.length} Klip`;
+      dom.btnMergeExport.disabled = state.clipQueue.length === 0;
+
+      if (state.clipQueue.length === 0) {
+        dom.clipQueueContainer.innerHTML =
+          `<div class="text-center py-5 px-3 rounded-xl bg-[#0b0f19]/70 border border-dashed border-[#1e293b] text-xs text-slate-500">` +
+          `Antrean kosong. Tandai titik IN & OUT lalu klik <strong class="text-amber-400">+ Tambah ke Antrean Klip</strong>.` +
+          `</div>`;
+        return;
+      }
+
+      dom.clipQueueContainer.innerHTML = '';
+      state.clipQueue.forEach((item, idx) => {
+        const dur = (item.end - item.start).toFixed(1);
+        const row = document.createElement('div');
+        row.className = 'p-2.5 rounded-xl bg-[#0b0f19] border border-[#1e293b] flex flex-col gap-2';
+        row.innerHTML = `
+          <div class="flex items-center gap-2">
+            <img src="${item.thumbUrl}" alt="thumb" class="w-14 h-9 rounded object-cover bg-black border border-slate-700 shrink-0" />
+            <div class="flex-1 min-w-0">
+              <input type="text" value="${item.title.replace(/"/g, '&quot;')}" data-q-title="${idx}" class="w-full bg-[#131a2a] border border-[#1e293b] rounded px-2 py-1 text-xs font-bold text-white outline-none focus:border-cyan-400" />
+              <div class="text-[10px] font-mono-code text-slate-400 mt-0.5">
+                ${formatTime(item.start)} → ${formatTime(item.end)} • <span class="text-amber-400">${dur}d</span>
+              </div>
+            </div>
+          </div>
+          <div class="flex items-center justify-between gap-1 pt-1.5 border-t border-[#1e293b]">
+            <div class="flex items-center gap-1">
+              <button type="button" data-q-act="preview" data-idx="${idx}" class="px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-[11px] font-bold text-cyan-300 cursor-pointer">
+                ▶️ Cek
+              </button>
+              <button type="button" data-q-act="up" data-idx="${idx}" ${idx === 0 ? 'disabled' : ''} class="px-2 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-[11px] font-bold text-slate-300 disabled:opacity-30 cursor-pointer">▲</button>
+              <button type="button" data-q-act="down" data-idx="${idx}" ${idx === state.clipQueue.length - 1 ? 'disabled' : ''} class="px-2 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-[11px] font-bold text-slate-300 disabled:opacity-30 cursor-pointer">▼</button>
+            </div>
+            <div class="flex items-center gap-1">
+              <button type="button" data-q-act="export" data-idx="${idx}" class="px-2.5 py-1.5 rounded-lg bg-emerald-500/20 hover:bg-emerald-500 hover:text-slate-950 border border-emerald-500/40 text-emerald-300 text-[11px] font-extrabold transition cursor-pointer">
+                ⬇️ Ekspor
+              </button>
+              <button type="button" data-q-act="del" data-idx="${idx}" class="px-2 py-1.5 rounded-lg bg-rose-500/15 hover:bg-rose-500/30 text-rose-300 text-[11px] font-bold cursor-pointer">✕</button>
+            </div>
+          </div>
+        `;
+        dom.clipQueueContainer.appendChild(row);
+      });
+    }
+
+    function updateCanvasResolution() {
+      const ratio = state.aspectRatio;
+      let w = 720;
+      let h = 1280;
+      let label = '9:16 (720×1280)';
+
+      if (ratio === '1:1') {
+        w = 1080; h = 1080; label = '1:1 (1080×1080)';
+      } else if (ratio === '4:5') {
+        w = 864; h = 1080; label = '4:5 (864×1080)';
+      } else if (ratio === '16:9') {
+        w = 1280; h = 720; label = '16:9 (1280×720)';
+      }
+
+      dom.previewCanvas.width = w;
+      dom.previewCanvas.height = h;
+      dom.outputResBadge.textContent = label;
+    }
+
+    function drawRoundedRect(ctx, x, y, w, h, r) {
+      ctx.beginPath();
+      ctx.moveTo(x + r, y);
+      ctx.arcTo(x + w, y, x + w, y + h, r);
+      ctx.arcTo(x + w, y + h, x, y + h, r);
+      ctx.arcTo(x, y + h, x, y, r);
+      ctx.arcTo(x, y, x + w, y, r);
+      ctx.closePath();
+    }
+
+    function renderCompositeFrame() {
+      const cw = dom.previewCanvas.width;
+      const ch = dom.previewCanvas.height;
+
+      previewCtx.fillStyle = '#05070c';
+      previewCtx.fillRect(0, 0, cw, ch);
+
+      if (state.videoLoaded && dom.video.readyState >= 2) {
+        const vw = dom.video.videoWidth || 1280;
+        const vh = dom.video.videoHeight || 720;
+
+        if (state.reframeMode === 'blur-bg') {
+          const bgScale = Math.max(blurBufferCanvas.width / vw, blurBufferCanvas.height / vh) * 1.15;
+          const bw = vw * bgScale;
+          const bh = vh * bgScale;
+          blurBufferCtx.save();
+          blurBufferCtx.filter = 'blur(12px) brightness(0.55)';
+          blurBufferCtx.drawImage(
+            dom.video,
+            (blurBufferCanvas.width - bw) / 2,
+            (blurBufferCanvas.height - bh) / 2,
+            bw,
+            bh
+          );
+          blurBufferCtx.restore();
+          previewCtx.drawImage(blurBufferCanvas, 0, 0, cw, ch);
+
+          const fgScale = Math.min(cw / vw, ch / vh);
+          const fw = vw * fgScale;
+          const fh = vh * fgScale;
+          previewCtx.drawImage(dom.video, (cw - fw) / 2, (ch - fh) / 2, fw, fh);
+        } else if (state.reframeMode === 'crop-fill') {
+          const fillScale = Math.max(cw / vw, ch / vh);
+          const dw = vw * fillScale;
+          const dh = vh * fillScale;
+          previewCtx.drawImage(dom.video, (cw - dw) / 2, (ch - dh) / 2, dw, dh);
+        } else {
+          // fit-black
+          const fgScale = Math.min(cw / vw, ch / vh);
+          const fw = vw * fgScale;
+          const fh = vh * fgScale;
+          previewCtx.drawImage(dom.video, (cw - fw) / 2, (ch - fh) / 2, fw, fh);
+        }
+      }
+
+      // Top Hook Banner
+      if (state.hookTitle.trim()) {
+        const text = state.hookTitle.trim().toUpperCase();
+        const fontSize = Math.max(20, Math.round(cw * 0.042));
+        previewCtx.save();
+        previewCtx.font = `900 ${fontSize}px Inter, sans-serif`;
+
+        const words = text.split(/\s+/);
+        const lines = [];
+        let curLine = '';
+        const maxTextW = cw * 0.84;
+
+        words.forEach(w => {
+          const test = curLine ? `${curLine} ${w}` : w;
+          if (previewCtx.measureText(test).width > maxTextW && curLine) {
+            lines.push(curLine);
+            curLine = w;
+          } else {
+            curLine = test;
+          }
+        });
+        if (curLine) lines.push(curLine);
+        const displayLines = lines.slice(0, 2);
+
+        const lineH = fontSize * 1.28;
+        const boxH = displayLines.length * lineH + 24;
+        const boxW = Math.min(cw * 0.92, Math.max(...displayLines.map(l => previewCtx.measureText(l).width)) + 44);
+        const boxX = (cw - boxW) / 2;
+        const boxY = ch * 0.07;
+
+        previewCtx.fillStyle = 'rgba(0, 0, 0, 0.72)';
+        drawRoundedRect(previewCtx, boxX + 4, boxY + 6, boxW, boxH, 14);
+        previewCtx.fill();
+
+        previewCtx.fillStyle = state.hookColor;
+        drawRoundedRect(previewCtx, boxX, boxY, boxW, boxH, 14);
+        previewCtx.fill();
+
+        previewCtx.fillStyle = state.hookColor === '#ef4444' ? '#ffffff' : '#0b0f19';
+        previewCtx.textAlign = 'center';
+        previewCtx.textBaseline = 'middle';
+        displayLines.forEach((ln, i) => {
+          previewCtx.fillText(ln, cw / 2, boxY + 12 + lineH * (i + 0.5));
+        });
+        previewCtx.restore();
+      }
+
+      // Safe Zone Overlay (Preview Only, automatically hidden during export)
+      if (state.safeZone && !state.isRendering) {
+        previewCtx.save();
+        previewCtx.strokeStyle = 'rgba(239, 68, 68, 0.85)';
+        previewCtx.lineWidth = 2;
+        previewCtx.setLineDash([8, 6]);
+        previewCtx.strokeRect(cw * 0.06, ch * 0.11, cw * 0.76, ch * 0.68);
+        previewCtx.fillStyle = 'rgba(239, 68, 68, 0.15)';
+        previewCtx.fillRect(0, ch * 0.79, cw, ch * 0.21);
+        previewCtx.fillRect(cw * 0.82, ch * 0.44, cw * 0.18, ch * 0.35);
+        previewCtx.restore();
+      }
+    }
+
+    function updateTrimLabels() {
+      dom.inTimeLabel.textContent = formatTime(state.inTime);
+      dom.outTimeLabel.textContent = formatTime(state.outTime);
+      const selDur = Math.max(0, state.outTime - state.inTime);
+      dom.selectedDurLabel.textContent = `${selDur.toFixed(1)} detik`;
+      drawWaveformTimeline();
+    }
+
+    function togglePlayPause() {
+      if (!state.videoLoaded) {
+        showToast('⚠️ Muat video terlebih dahulu.');
+        return;
+      }
+      ensureAudioPipeline();
+      if (dom.video.paused) {
+        if (dom.video.currentTime < state.inTime || dom.video.currentTime >= state.outTime - 0.05) {
+          dom.video.currentTime = state.inTime;
+        }
+        dom.video.playbackRate = state.speed;
+        dom.video.play();
+      } else {
+        dom.video.pause();
+      }
+    }
+
+    async function exportSegmentsAsWebM(segments, filename, modalTitle) {
+      if (!state.videoLoaded || segments.length === 0) {
+        showToast('⚠️ Tidak ada segmen klip untuk diekspor.');
+        return;
+      }
+      if (state.isRendering) return;
+      if (typeof MediaRecorder === 'undefined') {
+        showToast('❌ Browser Anda tidak mendukung perekaman video MediaRecorder.');
+        return;
+      }
+
+      dom.video.pause();
+      ensureAudioPipeline();
+
+      state.isRendering = true;
+      state.renderCancelled = false;
+      state.recordedChunks = [];
+
+      dom.renderModalTitle.textContent = modalTitle;
+      dom.renderProgressBar.style.width = '0%';
+      dom.renderPercentLabel.textContent = '0%';
+      dom.renderModal.classList.remove('hidden');
+      dom.renderModal.classList.add('flex');
+
+      const totalOutputSec = segments.reduce((acc, seg) => acc + Math.max(0.1, (seg.end - seg.start) / state.speed), 0);
+
+      const canvasStream = dom.previewCanvas.captureStream(30);
+      const tracks = [...canvasStream.getVideoTracks()];
+      if (state.streamDestNode) {
+        const audioTracks = state.streamDestNode.stream.getAudioTracks();
+        if (audioTracks.length) tracks.push(audioTracks[0]);
+      }
+
+      const combinedStream = new MediaStream(tracks);
+      const mimeOptions = ['video/webm;codecs=vp9,opus', 'video/webm;codecs=vp8,opus', 'video/webm'];
+      const mimeType = mimeOptions.find(m => MediaRecorder.isTypeSupported(m)) || '';
+
+      state.mediaRecorder = new MediaRecorder(combinedStream, mimeType ? { mimeType, videoBitsPerSecond: 4500000 } : undefined);
+      state.mediaRecorder.ondataavailable = e => {
+        if (e.data && e.data.size > 0) state.recordedChunks.push(e.data);
+      };
+
+      const stopPromise = new Promise(resolve => {
+        state.mediaRecorder.onstop = () => resolve();
+      });
+
+      state.mediaRecorder.start(200);
+      let completedOutputSec = 0;
+
+      for (let i = 0; i < segments.length; i++) {
+        if (state.renderCancelled) break;
+        const seg = segments[i];
+        dom.renderModalSub.textContent = `Merender bagian ${i + 1} dari ${segments.length} (${formatTime(seg.start)} – ${formatTime(seg.end)})...`;
+
+        dom.video.currentTime = seg.start;
+        await new Promise(r => { dom.video.onseeked = () => r(); });
+
+        dom.video.playbackRate = state.speed;
+        await dom.video.play();
+
+        await new Promise(resolve => {
+          const checkTimer = setInterval(() => {
+            if (state.renderCancelled) {
+              clearInterval(checkTimer);
+              dom.video.pause();
+              resolve();
+              return;
+            }
+            const cur = dom.video.currentTime;
+            updateDynamicAudioGain(cur, seg.start, seg.end);
+
+            const segElapsedOut = Math.max(0, (cur - seg.start) / state.speed);
+            const pct = Math.min(99, Math.round(((completedOutputSec + segElapsedOut) / Math.max(0.1, totalOutputSec)) * 100));
+            dom.renderProgressBar.style.width = `${pct}%`;
+            dom.renderPercentLabel.textContent = `${pct}%`;
+
+            if (cur >= seg.end - 0.03 || dom.video.ended) {
+              clearInterval(checkTimer);
+              dom.video.pause();
+              completedOutputSec += (seg.end - seg.start) / state.speed;
+              resolve();
+            }
+          }, 30);
+        });
+      }
+
+      if (state.mediaRecorder.state !== 'inactive') {
+        state.mediaRecorder.stop();
+      }
+      await stopPromise;
+
+      dom.renderModal.classList.add('hidden');
+      dom.renderModal.classList.remove('flex');
+      state.isRendering = false;
+
+      if (state.renderCancelled) {
+        showToast('🛑 Proses render dibatalkan.');
+        return;
+      }
+
+      const blob = new Blob(state.recordedChunks, { type: 'video/webm' });
+      if (state.lastExportUrl) URL.revokeObjectURL(state.lastExportUrl);
+      state.lastExportUrl = URL.createObjectURL(blob);
+
+      const a = document.createElement('a');
+      a.href = state.lastExportUrl;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+
+      dom.exportedPreviewPlayer.src = state.lastExportUrl;
+      dom.btnManualDownload.href = state.lastExportUrl;
+      dom.btnManualDownload.download = filename;
+      dom.resultFileInfo.textContent = `${filename} • ${(blob.size / (1024 * 1024)).toFixed(2)} MB`;
+      dom.resultModal.classList.remove('hidden');
+      dom.resultModal.classList.add('flex');
+      showToast('🎉 Video berhasil dirender & diunduh!');
+    }
+
+    // ==========================================================================
+    // 3. MODE 2: CLIPPER LINK YOUTUBE (OPTION 1 — TABLET / TERMUX & PC)
+    // ==========================================================================
+    function extractYoutubeVideoId(input) {
+      const str = String(input || '').trim();
+      if (!str) return '';
+      // Raw 11-character ID
+      if (/^[a-zA-Z0-9_-]{11}$/.test(str)) return str;
+
+      const patterns = [
+        /(?:youtube\.com\/watch\?v=|youtu\.be\/|youtube\.com\/embed\/|youtube\.com\/shorts\/|youtube\.com\/live\/)([a-zA-Z0-9_-]{11})/,
+        /[?&]v=([a-zA-Z0-9_-]{11})/
+      ];
+      for (const rx of patterns) {
+        const match = str.match(rx);
+        if (match && match[1]) return match[1];
+      }
+      return '';
+    }
+
+    window.onYouTubeIframeAPIReady = function () {
+      state.ytApiReady = true;
+      if (state.ytVideoId) {
+        mountOrLoadYoutubePlayer(state.ytVideoId);
+      }
+    };
+
+    function mountOrLoadYoutubePlayer(videoId) {
+      dom.ytPlayerPlaceholder.classList.add('hidden');
+      if (state.ytPlayer && typeof state.ytPlayer.loadVideoById === 'function') {
+        state.ytPlayer.loadVideoById(videoId);
+        return;
+      }
+
+      if (window.YT && window.YT.Player) {
+        state.ytPlayer = new window.YT.Player('ytPlayerMount', {
+          videoId,
+          playerVars: {
+            playsinline: 1,
+            rel: 0,
+            modestbranding: 1
+          },
+          events: {
+            onReady: e => {
+              dom.ytStatusLabel.textContent = 'Terhubung & Siap Ditandai';
+              const dur = e.target.getDuration();
+              if (dur > 0 && state.ytOutSec > dur) {
+                state.ytOutSec = Math.min(dur, 15);
+                syncYtInputsAndCommands();
+              }
+            },
+            onError: () => {
+              dom.ytStatusLabel.textContent = 'Embed dibatasi pemilik video — Anda tetap bisa mengatur waktu manual & generate perintah!';
+              showToast('ℹ️ Video ini membatasi embed pemutar, namun generator perintah tetap berfungsi penuh.');
+            }
+          }
+        });
+      } else {
+        // Fallback direct iframe if IFrame API script hasn't finished loading
+        const mount = document.getElementById('ytPlayerMount');
+        mount.innerHTML = `<iframe src="https://www.youtube.com/embed/${videoId}?playsinline=1&rel=0" frameborder="0" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen></iframe>`;
+      }
+    }
+
+    function loadYoutubeFromInput() {
+      const raw = dom.ytUrlInput.value;
+      const vidId = extractYoutubeVideoId(raw);
+      if (!vidId) {
+        showToast('⚠️ Link atau Video ID YouTube tidak valid. Periksa kembali URL Anda.');
+        return;
+      }
+
+      state.ytVideoId = vidId;
+      state.ytUrl = `https://www.youtube.com/watch?v=${vidId}`;
+      dom.ytVideoIdBadge.textContent = `ID: ${vidId}`;
+      dom.ytStatusLabel.textContent = 'Memuat Pemutar YouTube...';
+
+      mountOrLoadYoutubePlayer(vidId);
+      regenerateYoutubeCommands();
+      showToast(`▶️ Memuat video YouTube (${vidId})`);
+    }
+
+    function getCurrentYoutubeTime() {
+      if (state.ytPlayer && typeof state.ytPlayer.getCurrentTime === 'function') {
+        return Number(state.ytPlayer.getCurrentTime()) || 0;
+      }
+      return state.ytInSec;
+    }
+
+    function syncYtInputsAndCommands() {
+      state.ytInSec = Math.max(0, Number(state.ytInSec.toFixed(1)));
+      state.ytOutSec = Math.max(state.ytInSec + 0.5, Number(state.ytOutSec.toFixed(1)));
+
+      dom.ytInManualInput.value = formatYtSectionTime(state.ytInSec);
+      dom.ytOutManualInput.value = formatYtSectionTime(state.ytOutSec);
+      const dur = Math.max(0.5, state.ytOutSec - state.ytInSec);
+      dom.ytClipDurBadge.textContent = `${dur.toFixed(1)} detik`;
+
+      regenerateYoutubeCommands();
+    }
+
+    function buildSingleYtDlpCommand(url, startSec, endSec, customName) {
+      const isTermux = dom.ytDeviceSelect.value === 'termux';
+      const quality = dom.ytQualitySelect.value;
+      const framing = dom.ytFramingSelect.value;
+
+      const sStr = formatYtSectionTime(startSec);
+      const eStr = formatYtSectionTime(endSec);
+      const safeLabel = (customName || `clip_${Math.floor(startSec)}s_${Math.floor(endSec)}s`)
+        .replace(/[^a-zA-Z0-9_-]/g, '_');
+
+      const outDirPrefix = isTermux ? 'mkdir -p /storage/emulated/0/Download/ClipForge && ' : '';
+      const outPath = isTermux
+        ? `/storage/emulated/0/Download/ClipForge/${safeLabel}.%(ext)s`
+        : `${safeLabel}.%(ext)s`;
+
+      let formatFlag = '-f "bv*[height<=720][ext=mp4]+ba[ext=m4a]/b[height<=720][ext=mp4]/b" --merge-output-format mp4';
+      if (quality === '1080') {
+        formatFlag = '-f "bv*[height<=1080][ext=mp4]+ba[ext=m4a]/b[height<=1080][ext=mp4]/b" --merge-output-format mp4';
+      } else if (quality === '480') {
+        formatFlag = '-f "bv*[height<=480][ext=mp4]+ba[ext=m4a]/b[height<=480][ext=mp4]/b" --merge-output-format mp4';
+      } else if (quality === 'mp3') {
+        formatFlag = '-x --audio-format mp3';
+      }
+
+      const cropFlag = (framing === 'crop916' && quality !== 'mp3')
+        ? ' --postprocessor-args "ffmpeg:-vf crop=ih*9/16:ih"'
+        : '';
+
+      return `${outDirPrefix}yt-dlp ${formatFlag} --download-sections "*${sStr}-${eStr}" --force-keyframes-at-cuts${cropFlag} -o "${outPath}" "${url}"`;
+    }
+
+    function regenerateYoutubeCommands() {
+      const targetUrl = state.ytUrl || 'https://www.youtube.com/watch?v=dQw4w9WgXcQ';
+      const label = dom.ytClipLabelInput.value.trim();
+
+      // 1. Single Active Clip Command
+      dom.ytSingleCmdBox.value = buildSingleYtDlpCommand(targetUrl, state.ytInSec, state.ytOutSec, label);
+
+      // 2. Batch Multi-Clip Command
+      dom.ytQueueBatchCount.textContent = state.ytQueue.length;
+      if (state.ytQueue.length === 0) {
+        dom.ytBatchCmdBox.value =
+          '# Simpan minimal 1 potongan ke Antrean YT untuk membuat perintah batch otomatis.';
+      } else {
+        const cmds = state.ytQueue.map(item =>
+          buildSingleYtDlpCommand(targetUrl, item.start, item.end, item.label)
+        );
+        dom.ytBatchCmdBox.value = cmds.join(' && ');
+      }
+    }
+
+    function renderYoutubeQueueUI() {
+      regenerateYoutubeCommands();
+      if (state.ytQueue.length === 0) {
+        dom.ytQueueListContainer.innerHTML =
+          `<div class="text-center py-4 px-3 rounded-xl bg-[#0b0f19]/70 border border-dashed border-[#1e293b] text-xs text-slate-500">` +
+          `Belum ada potongan tersimpan di antrean YouTube.` +
+          `</div>`;
+        return;
+      }
+
+      dom.ytQueueListContainer.innerHTML = '';
+      state.ytQueue.forEach((item, idx) => {
+        const row = document.createElement('div');
+        row.className = 'p-2.5 rounded-xl bg-[#0b0f19] border border-[#1e293b] flex items-center justify-between gap-2';
+        row.innerHTML = `
+          <div class="min-w-0">
+            <div class="text-xs font-extrabold text-white truncate">#${idx + 1} • ${item.label}</div>
+            <div class="text-[11px] font-mono-code text-slate-400">
+              ${formatYtSectionTime(item.start)} → ${formatYtSectionTime(item.end)} (${(item.end - item.start).toFixed(1)}d)
+            </div>
+          </div>
+          <div class="flex items-center gap-1.5 shrink-0">
+            <button type="button" data-ytq-act="play" data-idx="${idx}" class="px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-cyan-300 text-xs font-bold cursor-pointer">
+              ▶️ Cek
+            </button>
+            <button type="button" data-ytq-act="del" data-idx="${idx}" class="px-2.5 py-1.5 rounded-lg bg-rose-500/15 hover:bg-rose-500/30 text-rose-300 text-xs font-bold cursor-pointer">
+              ✕
+            </button>
+          </div>
+        `;
+        dom.ytQueueListContainer.appendChild(row);
+      });
+    }
+
+    // ==========================================================================
+    // 4. UNIFIED ANIMATION & LIVE TIMESTAMP SYNC LOOP
+    // ==========================================================================
+    function mainLoop() {
+      // Mode 1 Local Loop
+      if (state.activeMode === 'local') {
+        if (state.videoLoaded) {
+          const cur = dom.video.currentTime || 0;
+          dom.timecodeDisplay.textContent = `${formatTime(cur)} / ${formatTime(state.duration)}`;
+
+          if (!dom.video.paused && !state.isRendering) {
+            updateDynamicAudioGain(cur, state.inTime, state.outTime);
+            if (cur >= state.outTime) {
+              if (state.loopSelection) {
+                dom.video.currentTime = state.inTime;
+              } else {
+                dom.video.pause();
+                dom.video.currentTime = state.outTime;
+              }
+            }
+          }
+          drawWaveformTimeline();
+        }
+        renderCompositeFrame();
+      }
+
+      // Mode 2 YouTube Live Timestamp Poll
+      if (state.activeMode === 'youtube' && state.ytPlayer && typeof state.ytPlayer.getCurrentTime === 'function') {
+        const ytCur = Number(state.ytPlayer.getCurrentTime()) || 0;
+        dom.ytLiveTimeBadge.textContent = formatYtSectionTime(ytCur);
+
+        if (state.ytLoopRange && ytCur >= state.ytOutSec) {
+          state.ytPlayer.seekTo(state.ytInSec, true);
+        }
+      }
+
+      requestAnimationFrame(mainLoop);
+    }
+
+    // ==========================================================================
+    // 5. EVENT BINDINGS
+    // ==========================================================================
+    function initAllListeners() {
+      // Top Mode Switcher
+      dom.tabModeLocal.addEventListener('click', () => switchAppMode('local'));
+      dom.tabModeYoutube.addEventListener('click', () => switchAppMode('youtube'));
+
+      // Mode 1: Demo & File Upload
+      dom.btnLoadDemo.addEventListener('click', generateAndLoadDemoVideo);
+      dom.btnOverlayDemo.addEventListener('click', e => {
+        e.stopPropagation();
+        generateAndLoadDemoVideo();
+      });
+
+      dom.emptyDropOverlay.addEventListener('click', () => dom.videoFileInput.click());
+      dom.videoFileInput.addEventListener('change', e => {
+        const file = e.target.files[0];
+        if (file) loadVideoBlob(file, file.name);
+        e.target.value = '';
+      });
+
+      dom.videoDropZone.addEventListener('dragover', e => {
+        e.preventDefault();
+        dom.videoDropZone.classList.add('ring-2', 'ring-cyan-400');
+      });
+      dom.videoDropZone.addEventListener('dragleave', () => {
+        dom.videoDropZone.classList.remove('ring-2', 'ring-cyan-400');
+      });
+      dom.videoDropZone.addEventListener('drop', e => {
+        e.preventDefault();
+        dom.videoDropZone.classList.remove('ring-2', 'ring-cyan-400');
+        const file = e.dataTransfer.files[0];
+        if (file && file.type.startsWith('video/')) {
+          loadVideoBlob(file, file.name);
+        } else {
+          showToast('⚠️ Silakan lepaskan file video (MP4, WebM, MOV, MKV).');
+        }
+      });
+
+      // Mode 1: Playback & Transport
+      dom.video.addEventListener('play', () => {
+        dom.playIcon.textContent = '⏸️';
+        dom.playLabel.textContent = 'Jeda';
+      });
+      dom.video.addEventListener('pause', () => {
+        dom.playIcon.textContent = '▶️';
+        dom.playLabel.textContent = 'Putar';
+      });
+
+      dom.btnPlayPause.addEventListener('click', togglePlayPause);
+      dom.btnStepBack.addEventListener('click', () => {
+        if (!state.videoLoaded) return;
+        dom.video.pause();
+        dom.video.currentTime = Math.max(0, (dom.video.currentTime || 0) - 0.1);
+      });
+      dom.btnStepFwd.addEventListener('click', () => {
+        if (!state.videoLoaded) return;
+        dom.video.pause();
+        dom.video.currentTime = Math.min(state.duration, (dom.video.currentTime || 0) + 0.1);
+      });
+
+      dom.loopSelectionToggle.addEventListener('change', e => { state.loopSelection = e.target.checked; });
+      dom.safeZoneToggle.addEventListener('change', e => { state.safeZone = e.target.checked; });
+
+      // Mode 1: Waveform Zoom & Dragging
+      dom.zoomBtns.forEach(btn => {
+        btn.addEventListener('click', () => {
+          state.zoom = Number(btn.dataset.zoom);
+          dom.zoomBtns.forEach(b => {
+            b.className = 'btn-zoom px-2.5 py-1 rounded-lg text-xs font-mono-code font-bold text-slate-300 hover:bg-slate-800 cursor-pointer';
+          });
+          btn.className = 'btn-zoom px-2.5 py-1 rounded-lg text-xs font-mono-code font-bold bg-cyan-500 text-slate-950 cursor-pointer';
+          drawWaveformTimeline();
+        });
+      });
+
+      function getWaveformTimeFromPointer(clientX) {
+        const rect = dom.waveformCanvas.getBoundingClientRect();
+        const ratio = Math.min(1, Math.max(0, (clientX - rect.left) / Math.max(1, rect.width)));
+        return ratio * state.duration;
+      }
+
+      function handleWaveDown(clientX) {
+        if (!state.videoLoaded) return;
+        const rect = dom.waveformCanvas.getBoundingClientRect();
+        const clickX = clientX - rect.left;
+        const inX = (state.inTime / state.duration) * rect.width;
+        const outX = (state.outTime / state.duration) * rect.width;
+
+        if (Math.abs(clickX - inX) <= 22) {
+          state.dragTarget = 'in';
+        } else if (Math.abs(clickX - outX) <= 22) {
+          state.dragTarget = 'out';
+        } else {
+          state.dragTarget = 'playhead';
+          dom.video.currentTime = getWaveformTimeFromPointer(clientX);
+        }
+      }
+
+      function handleWaveMove(clientX) {
+        if (!state.dragTarget || !state.videoLoaded) return;
+        const t = getWaveformTimeFromPointer(clientX);
+        if (state.dragTarget === 'in') {
+          state.inTime = Math.min(state.outTime - 0.2, Math.max(0, t));
+          dom.video.currentTime = state.inTime;
+          updateTrimLabels();
+        } else if (state.dragTarget === 'out') {
+          state.outTime = Math.max(state.inTime + 0.2, Math.min(state.duration, t));
+          dom.video.currentTime = state.outTime;
+          updateTrimLabels();
+        } else if (state.dragTarget === 'playhead') {
+          dom.video.currentTime = t;
+        }
+      }
+
+      dom.waveformCanvas.addEventListener('mousedown', e => handleWaveDown(e.clientX));
+      window.addEventListener('mousemove', e => handleWaveMove(e.clientX));
+      window.addEventListener('mouseup', () => { state.dragTarget = null; });
+
+      dom.waveformCanvas.addEventListener('touchstart', e => {
+        if (e.touches.length) handleWaveDown(e.touches[0].clientX);
+      }, { passive: true });
+      window.addEventListener('touchmove', e => {
+        if (state.dragTarget && e.touches.length) handleWaveMove(e.touches[0].clientX);
+      }, { passive: true });
+      window.addEventListener('touchend', () => { state.dragTarget = null; });
+
+      // Mode 1: Set IN/OUT & Nudge
+      dom.btnSetInNow.addEventListener('click', () => {
+        if (!state.videoLoaded) return;
+        state.inTime = Math.min(state.outTime - 0.2, dom.video.currentTime || 0);
+        updateTrimLabels();
+      });
+      dom.btnSetOutNow.addEventListener('click', () => {
+        if (!state.videoLoaded) return;
+        state.outTime = Math.max(state.inTime + 0.2, dom.video.currentTime || 0);
+        updateTrimLabels();
+      });
+
+      dom.nudgeBtns.forEach(btn => {
+        btn.addEventListener('click', () => {
+          if (!state.videoLoaded) return;
+          const target = btn.dataset.nudge;
+          const delta = parseFloat(btn.dataset.delta);
+          if (target === 'in') {
+            state.inTime = Math.min(state.outTime - 0.2, Math.max(0, state.inTime + delta));
+            dom.video.currentTime = state.inTime;
+          } else {
+            state.outTime = Math.max(state.inTime + 0.2, Math.min(state.duration, state.outTime + delta));
+            dom.video.currentTime = state.outTime;
+          }
+          updateTrimLabels();
+        });
+      });
+
+      // Mode 1: AI Viral Detector, Auto-Split & Queue
+      dom.btnDetectViral.addEventListener('click', runSmartViralDetector);
+
+      dom.viralListContainer.addEventListener('click', e => {
+        const btn = e.target.closest('button[data-viral-act]');
+        if (!btn) return;
+        const idx = parseInt(btn.dataset.idx, 10);
+        const item = state.viralMoments[idx];
+        if (!item) return;
+
+        if (btn.dataset.viralAct === 'select') {
+          state.inTime = item.start;
+          state.outTime = item.end;
+          dom.video.currentTime = item.start;
+          updateTrimLabels();
+          showToast(`🎯 Memilih "${item.title}" (${formatTime(item.start)}–${formatTime(item.end)})`);
+        } else if (btn.dataset.viralAct === 'queue') {
+          addSegmentToQueue(item.title, item.start, item.end);
+        }
+      });
+
+      dom.autoSplitBtns.forEach(btn => {
+        btn.addEventListener('click', () => autoSplitVideoByDuration(parseInt(btn.dataset.autosplit, 10)));
+      });
+
+      dom.btnAddToQueue.addEventListener('click', () => {
+        addSegmentToQueue(`Klip #${state.clipQueue.length + 1}`, state.inTime, state.outTime);
+      });
+
+      dom.btnClearQueue.addEventListener('click', () => {
+        state.clipQueue = [];
+        renderClipQueueUI();
+      });
+
+      dom.clipQueueContainer.addEventListener('input', e => {
+        if (e.target.dataset.qTitle !== undefined) {
+          const idx = parseInt(e.target.dataset.qTitle, 10);
+          if (state.clipQueue[idx]) state.clipQueue[idx].title = e.target.value;
+        }
+      });
+
+      dom.clipQueueContainer.addEventListener('click', e => {
+        const btn = e.target.closest('button[data-q-act]');
+        if (!btn) return;
+        const idx = parseInt(btn.dataset.idx, 10);
+        const act = btn.dataset.qAct;
+        const item = state.clipQueue[idx];
+        if (!item) return;
+
+        if (act === 'preview') {
+          state.inTime = item.start;
+          state.outTime = item.end;
+          dom.video.currentTime = item.start;
+          updateTrimLabels();
+        } else if (act === 'up' && idx > 0) {
+          [state.clipQueue[idx - 1], state.clipQueue[idx]] = [state.clipQueue[idx], state.clipQueue[idx - 1]];
+          renderClipQueueUI();
+        } else if (act === 'down' && idx < state.clipQueue.length - 1) {
+          [state.clipQueue[idx + 1], state.clipQueue[idx]] = [state.clipQueue[idx], state.clipQueue[idx + 1]];
+          renderClipQueueUI();
+        } else if (act === 'del') {
+          state.clipQueue.splice(idx, 1);
+          renderClipQueueUI();
+        } else if (act === 'export') {
+          exportSegmentsAsWebM(
+            [item],
+            `ClipForge_${item.title.replace(/[^a-z0-9]/gi, '_')}.webm`,
+            `Mengekspor Klip: ${item.title}`
+          );
+        }
+      });
+
+      dom.btnExportActive.addEventListener('click', () => {
+        exportSegmentsAsWebM(
+          [{ start: state.inTime, end: state.outTime }],
+          `ClipForge_Potongan_${Date.now()}.webm`,
+          'Mengekspor Klip Aktif (.WebM)'
+        );
+      });
+
+      dom.btnMergeExport.addEventListener('click', () => {
+        exportSegmentsAsWebM(
+          state.clipQueue,
+          `ClipForge_Merged_${state.clipQueue.length}Klip_${Date.now()}.webm`,
+          `Menggabungkan ${state.clipQueue.length} Klip (Merge .WebM)`
+        );
+      });
+
+      dom.btnCancelRender.addEventListener('click', () => { state.renderCancelled = true; });
+      dom.btnCloseResultModal.addEventListener('click', () => {
+        dom.exportedPreviewPlayer.pause();
+        dom.resultModal.classList.add('hidden');
+        dom.resultModal.classList.remove('flex');
+      });
+
+      // Mode 1: Output Controls
+      dom.aspectSelect.addEventListener('change', e => {
+        state.aspectRatio = e.target.value;
+        updateCanvasResolution();
+      });
+      dom.reframeModeSelect.addEventListener('change', e => { state.reframeMode = e.target.value; });
+      dom.hookTitleInput.addEventListener('input', e => { state.hookTitle = e.target.value; });
+      dom.hookColorBtns.forEach(btn => {
+        btn.addEventListener('click', () => {
+          state.hookColor = btn.dataset.hcolor;
+          dom.hookColorBtns.forEach(b => b.classList.remove('ring-2', 'ring-white'));
+          btn.classList.add('ring-2', 'ring-white');
+        });
+      });
+      dom.speedSelect.addEventListener('change', e => {
+        state.speed = parseFloat(e.target.value) || 1.0;
+        dom.video.playbackRate = state.speed;
+      });
+      dom.audioFadeToggle.addEventListener('change', e => { state.audioFade = e.target.checked; });
+
+      // Mode 2: YouTube Fast-Cut Controls
+      dom.btnYtSampleLink.addEventListener('click', () => {
+        dom.ytUrlInput.value = 'https://www.youtube.com/watch?v=aqz-KE-bpKQ';
+        loadYoutubeFromInput();
+      });
+
+      dom.btnYtLoad.addEventListener('click', loadYoutubeFromInput);
+      dom.ytUrlInput.addEventListener('keydown', e => {
+        if (e.key === 'Enter') loadYoutubeFromInput();
+      });
+
+      dom.btnYtMarkIn.addEventListener('click', () => {
+        const cur = getCurrentYoutubeTime();
+        state.ytInSec = cur;
+        if (state.ytOutSec <= state.ytInSec + 0.5) {
+          state.ytOutSec = state.ytInSec + 15;
+        }
+        syncYtInputsAndCommands();
+        showToast(`📍 Titik IN YouTube ditandai: ${formatYtSectionTime(state.ytInSec)}`);
+      });
+
+      dom.btnYtMarkOut.addEventListener('click', () => {
+        const cur = getCurrentYoutubeTime();
+        state.ytOutSec = Math.max(state.ytInSec + 0.5, cur);
+        syncYtInputsAndCommands();
+        showToast(`🏁 Titik OUT YouTube ditandai: ${formatYtSectionTime(state.ytOutSec)}`);
+      });
+
+      dom.btnYtPlayRange.addEventListener('click', () => {
+        if (!state.ytPlayer || typeof state.ytPlayer.seekTo !== 'function') {
+          showToast('⚠️ Muat video YouTube terlebih dahulu untuk memutar area IN → OUT.');
+          return;
+        }
+        state.ytLoopRange = true;
+        state.ytPlayer.seekTo(state.ytInSec, true);
+        state.ytPlayer.playVideo();
+        showToast(`🔁 Memutar berulang area ${formatYtSectionTime(state.ytInSec)} → ${formatYtSectionTime(state.ytOutSec)}`);
+      });
+
+      dom.ytInManualInput.addEventListener('change', e => {
+        state.ytInSec = parseFlexibleTimeInput(e.target.value);
+        syncYtInputsAndCommands();
+      });
+      dom.ytOutManualInput.addEventListener('change', e => {
+        state.ytOutSec = parseFlexibleTimeInput(e.target.value);
+        syncYtInputsAndCommands();
+      });
+
+      dom.ytNudgeBtns.forEach(btn => {
+        btn.addEventListener('click', () => {
+          const target = btn.dataset.ytNudge;
+          const delta = parseFloat(btn.dataset.delta);
+          if (target === 'in') {
+            state.ytInSec = Math.max(0, state.ytInSec + delta);
+            if (state.ytPlayer && typeof state.ytPlayer.seekTo === 'function') {
+              state.ytPlayer.seekTo(state.ytInSec, true);
+            }
+          } else {
+            state.ytOutSec = Math.max(state.ytInSec + 0.5, state.ytOutSec + delta);
+            if (state.ytPlayer && typeof state.ytPlayer.seekTo === 'function') {
+              state.ytPlayer.seekTo(state.ytOutSec, true);
+            }
+          }
+          syncYtInputsAndCommands();
+        });
+      });
+
+      dom.ytClipLabelInput.addEventListener('input', regenerateYoutubeCommands);
+      dom.ytDeviceSelect.addEventListener('change', regenerateYoutubeCommands);
+      dom.ytQualitySelect.addEventListener('change', regenerateYoutubeCommands);
+      dom.ytFramingSelect.addEventListener('change', regenerateYoutubeCommands);
+
+      dom.btnYtAddQueue.addEventListener('click', () => {
+        const label = dom.ytClipLabelInput.value.trim() || `yt_clip_${state.ytQueue.length + 1}`;
+        state.ytQueue.push({
+          id: `ytq_${Date.now()}_${Math.random().toString(36).slice(2, 5)}`,
+          label,
+          start: state.ytInSec,
+          end: state.ytOutSec
+        });
+        dom.ytClipLabelInput.value = '';
+        renderYoutubeQueueUI();
+        showToast(`➕ Potongan "${label}" disimpan ke antrean YouTube!`);
+      });
+
+      dom.ytQueueListContainer.addEventListener('click', e => {
+        const btn = e.target.closest('button[data-ytq-act]');
+        if (!btn) return;
+        const idx = parseInt(btn.dataset.idx, 10);
+        const item = state.ytQueue[idx];
+        if (!item) return;
+
+        if (btn.dataset.ytqAct === 'play') {
+          state.ytInSec = item.start;
+          state.ytOutSec = item.end;
+          syncYtInputsAndCommands();
+          if (state.ytPlayer && typeof state.ytPlayer.seekTo === 'function') {
+            state.ytLoopRange = true;
+            state.ytPlayer.seekTo(item.start, true);
+            state.ytPlayer.playVideo();
+          }
+        } else if (btn.dataset.ytqAct === 'del') {
+          state.ytQueue.splice(idx, 1);
+          renderYoutubeQueueUI();
+        }
+      });
+
+      dom.btnClearYtQueue.addEventListener('click', () => {
+        state.ytQueue = [];
+        renderYoutubeQueueUI();
+      });
+
+      dom.btnCopyYtSingle.addEventListener('click', () => {
+        copyTextToClipboard(dom.ytSingleCmdBox.value, '📋 Perintah 1 potongan disalin! Tempel di Termux/Terminal.');
+      });
+      dom.btnCopyYtBatch.addEventListener('click', () => {
+        copyTextToClipboard(dom.ytBatchCmdBox.value, '📋 Perintah Batch semua antrean disalin!');
+      });
+      dom.btnCopyTermuxSetup.addEventListener('click', () => {
+        copyTextToClipboard(dom.termuxSetupCmd.textContent, '📋 Perintah Setup Termux disalin!');
+      });
+
+      dom.btnOpenResultInEditor.addEventListener('click', () => {
+        switchAppMode('local');
+        setTimeout(() => dom.videoFileInput.click(), 120);
+      });
+
+      // Global Keyboard Shortcuts (Mode 1)
+      window.addEventListener('keydown', e => {
+        if (state.activeMode !== 'local') return;
+        const tag = document.activeElement?.tagName;
+        if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
+        if (!state.videoLoaded) return;
+
+        if (e.code === 'Space') {
+          e.preventDefault();
+          togglePlayPause();
+        } else if (e.key === 'i' || e.key === 'I') {
+          state.inTime = Math.min(state.outTime - 0.2, dom.video.currentTime || 0);
+          updateTrimLabels();
+          showToast(`Titik IN ditetapkan: ${formatTime(state.inTime)}`);
+        } else if (e.key === 'o' || e.key === 'O') {
+          state.outTime = Math.max(state.inTime + 0.2, dom.video.currentTime || 0);
+          updateTrimLabels();
+          showToast(`Titik OUT ditetapkan: ${formatTime(state.outTime)}`);
+        } else if (e.code === 'ArrowLeft') {
+          e.preventDefault();
+          dom.video.pause();
+          dom.video.currentTime = Math.max(0, (dom.video.currentTime || 0) - 0.1);
+        } else if (e.code === 'ArrowRight') {
+          e.preventDefault();
+          dom.video.pause();
+          dom.video.currentTime = Math.min(state.duration, (dom.video.currentTime || 0) + 0.1);
+        } else if (e.key === 'l' || e.key === 'L') {
+          state.loopSelection = !state.loopSelection;
+          dom.loopSelectionToggle.checked = state.loopSelection;
+          showToast(`Loop Area Potongan: ${state.loopSelection ? 'AKTIF' : 'NONAKTIF'}`);
+        }
+      });
+
+      window.addEventListener('resize', drawWaveformTimeline);
+    }
+
+    window.addEventListener('load', () => {
+      initAllListeners();
+      updateCanvasResolution();
+      drawWaveformTimeline();
+      syncYtInputsAndCommands();
+      requestAnimationFrame(mainLoop);
+    });
+  </script>
+</body>
+</html>
